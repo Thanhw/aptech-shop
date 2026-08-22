@@ -1,48 +1,46 @@
 @extends('layouts.app')
-
-@section('title', 'Trang chủ')
+@section('title', 'Trang chủ - Aptech Shop')
 
 @section('content')
-    {{-- Banner cam đặc trưng --}}
-    <div class="p-4 p-md-5 mb-4 rounded-3 text-white" style="background-color:#ff6600;">
-        <h1 class="fw-bold mb-2">Mua bán & thuê đồ cũ dễ dàng</h1>
-        <p class="mb-0">Hàng ngàn sản phẩm chất lượng, giá tốt từ cộng đồng ChợTốt.</p>
-    </div>
+    <form method="GET" action="{{ route('home') }}" style="display:flex; gap:8px; margin-bottom:20px;">
+        <input type="text" name="keyword" placeholder="Tìm sản phẩm..." value="{{ request('keyword') }}" style="margin:0; flex:1;">
+        <select name="category_id" style="margin:0; width:200px;">
+            <option value="">-- Tất cả danh mục --</option>
+            @foreach($categories as $cat)
+                <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>{{ $cat->name }}</option>
+            @endforeach
+        </select>
+        <button class="btn btn-primary" type="submit">Tìm</button>
+    </form>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Tin đăng mới nhất</h5>
-        <a href="{{ route('products.index') }}" class="small text-decoration-none" style="color:#ff6600;">
-            Xem tất cả <i class="bi bi-chevron-right"></i>
-        </a>
-    </div>
-
-    <div class="row g-3">
-        @forelse ($products ?? [] as $product)
-            <div class="col-6 col-md-3">
-                <a href="{{ route('products.show', $product->slug) }}" class="text-decoration-none text-dark">
-                    <div class="card h-100 border-0 shadow-sm" style="border-radius:10px;">
-                        <img src="{{ $product->primaryImage?->url ?? 'https://via.placeholder.com/300x300?text=No+Image' }}"
-                             class="card-img-top" style="height:180px;object-fit:cover;border-radius:10px 10px 0 0;">
-                        <div class="card-body p-2">
-                            <h6 class="card-title small text-truncate mb-1">{{ $product->title }}</h6>
-
-                            @if($product->canBeSold())
-                                <p class="fw-bold mb-0" style="color:#ff6600;">
-                                    {{ number_format($product->price) }}đ
-                                </p>
-                            @endif
-
-                            @if($product->canBeRented())
-                                <span class="badge bg-light text-secondary small">
-                                    Thuê {{ number_format($product->rent_price_per_day) }}đ/ngày
-                                </span>
-                            @endif
-                        </div>
+    <div class="grid">
+        @forelse($products as $product)
+            <a href="{{ route('products.show', $product->id) }}" style="text-decoration:none; color:inherit;">
+                <div class="card">
+                    <div style="height:140px; background:#eee; border-radius:6px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                        @if($product->images->first())
+                            <img src="{{ $product->images->first()->path }}" style="width:100%; height:100%; object-fit:cover;">
+                        @else
+                            <span style="color:#999;">Không có ảnh</span>
+                        @endif
                     </div>
-                </a>
-            </div>
+                    <div style="font-weight:600; margin-bottom:4px;">{{ $product->title }}</div>
+                    <div style="color:#2563eb; font-weight:700;">
+                        @if($product->listing_type === 'rent')
+                            {{ number_format($product->rent_price_per_day) }}đ/ngày
+                        @else
+                            {{ number_format($product->price) }}đ
+                        @endif
+                    </div>
+                    <div style="font-size:12px; color:#888; margin-top:4px;">{{ $product->category->name ?? '' }}</div>
+                </div>
+            </a>
         @empty
-            <p class="text-muted">Chưa có sản phẩm nào. Chạy seeder để có dữ liệu mẫu.</p>
+            <p>Chưa có sản phẩm nào.</p>
         @endforelse
+    </div>
+
+    <div style="margin-top:20px;">
+        {{ $products->links() }}
     </div>
 @endsection
