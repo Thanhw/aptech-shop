@@ -11,7 +11,7 @@ class Product extends Model
 
     protected $fillable = [
         'user_id', 'category_id', 'title', 'slug', 'description',
-        'price', 'rent_price_per_day', 'listing_type', 'condition',
+        'price', 'discount_percent', 'rent_price_per_day', 'listing_type', 'condition', 'city',
         'status', 'views', 'is_boosted', 'boosted_until',
     ];
 
@@ -20,6 +20,7 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
             'rent_price_per_day' => 'decimal:2',
+            'discount_percent' => 'integer',
             'is_boosted' => 'boolean',
             'boosted_until' => 'datetime',
         ];
@@ -65,13 +66,75 @@ class Product extends Model
         return in_array($this->listing_type, ['rent', 'both']);
     }
 
-    // Đang được ưu tiên hiển thị lên đầu (nhờ seller có VIP boost tin này)
     public function isCurrentlyBoosted(): bool
     {
         return $this->is_boosted && $this->boosted_until && $this->boosted_until->isFuture();
     }
 
-    // Scope dùng khi query danh sách: tin boost lên trước, rồi mới tới tin mới nhất
+    public function hasDiscount(): bool
+    {
+        return $this->listing_type === 'sale' && $this->discount_percent && $this->discount_percent > 0;
+    }
+
+    public function getFinalPriceAttribute(): ?float
+    {
+        if (!$this->price) {
+            return null;
+        }
+        if ($this->hasDiscount()) {
+            return round((float) $this->price * (100 - $this->discount_percent) / 100);
+        }
+        return (float) $this->price;
+    }
+
+    public function getConditionLabelAttribute(): string
+    {
+        $map = [
+            'new'        => 'Mới',
+            'like_new'   => 'Như mới',
+            'used_good'  => 'Đã dùng - còn tốt',
+            'used_fair'  => 'Đã dùng - bình thường',
+            'used_worn'  => 'Đã dùng - cũ nhiều',
+        ];
+
+        $raw = $this->condition;
+        if (!$raw) {
+            return '—';
+        }
+
+        return $map[$raw] ?? ucfirst(str_replace('_', ' ', $raw));
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return [
+            'active'  => 'Đang hiển thị',
+            'pending' => 'Chờ duyệt',
+            'sold'    => 'Đã bán',
+            'hidden'  => 'Đã ẩn',
+        ][$this->status] ?? $this->status;
+    }
+
+    /**
+     * Màu gradient placeholder khi sản phẩm chưa có ảnh thật (demo).
+     * Cố định theo id, không đổi mỗi lần load lại trang.
+     */
+    public function getPlaceholderGradientAttribute(): string
+    {
+        $gradients = [
+            'from-blue-400 to-indigo-500',
+            'from-pink-400 to-rose-500',
+            'from-emerald-400 to-teal-500',
+            'from-amber-400 to-orange-500',
+            'from-purple-400 to-fuchsia-500',
+            'from-cyan-400 to-blue-500',
+            'from-lime-400 to-green-500',
+            'from-red-400 to-pink-500',
+        ];
+
+        return $gradients[$this->id % count($gradients)];
+    }
+
     public function scopeOrderedForListing($query)
     {
         return $query->orderByDesc('is_boosted')->orderByDesc('created_at');

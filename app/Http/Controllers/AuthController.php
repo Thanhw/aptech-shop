@@ -27,17 +27,23 @@ class AuthController extends Controller
             'password' => 'required|string|min:6|confirmed',
             'phone'    => 'nullable|string|max:20',
             'address'  => 'nullable|string|max:255',
+            'role'     => 'required|in:buyer,seller',
         ]);
+
+        // Cột role trong DB chỉ nhận admin/seller/user (không có "buyer"),
+        // nên map lựa chọn "buyer" trên giao diện thành "user" khi lưu.
+        $dbRole = $data['role'] === 'seller' ? 'seller' : 'user';
 
         $user = User::create([
             'name'     => $data['name'],
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
-            'role'     => 'user',
+            'role'     => $dbRole,
             'phone'    => $data['phone'] ?? null,
             'address'  => $data['address'] ?? null,
         ]);
 
+        /** @var string $token */
         $token = Auth::guard('api')->login($user);
 
         return redirect('/')
@@ -52,7 +58,10 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        if (!$token = Auth::guard('api')->attempt($credentials)) {
+        /** @var string|false $token */
+        $token = Auth::guard('api')->attempt($credentials);
+
+        if (!$token) {
             return back()
                 ->withErrors(['email' => 'Email hoặc mật khẩu không đúng'])
                 ->withInput($request->only('email'));
@@ -72,20 +81,20 @@ class AuthController extends Controller
             ->withCookie(cookie()->forget('access_token'));
     }
 
-    /**
-     * Tạo cookie chứa JWT (httpOnly để JS không đọc được, chống XSS lấy cắp token)
-     */
     protected function tokenCookie(string $token)
     {
-        $ttlMinutes = Auth::guard('api')->factory()->getTTL(); // phút
+        /** @var \Tymon\JWTAuth\JWTGuard $guard */
+        $guard = Auth::guard('api');
+        $ttlMinutes = $guard->factory()->getTTL();
+
         return cookie(
             'access_token',
             $token,
             $ttlMinutes,
             '/',
             null,
-            false,  // secure: true nếu chạy https
-            true    // httpOnly
+            false,
+            true
         );
     }
 }

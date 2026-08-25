@@ -48,4 +48,15 @@ class Order extends Model
     {
         return $this->type === 'rent';
     }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return [
+            'pending'   => 'Chờ xử lý',
+            'paid'      => 'Đã thanh toán',
+            'shipping'  => 'Đang giao',
+            'completed' => 'Hoàn tất',
+            'cancelled' => 'Đã hủy',
+        ][$this->status] ?? $this->status;
+    }
 }

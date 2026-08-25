@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+
+class VipController extends Controller
+{
+    /**
+     * Giao diện demo: dữ liệu là dữ liệu mẫu, không query DB thật.
+     */
+    public function index()
+    {
+        return view('admin.vip');
+    }
+}

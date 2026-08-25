@@ -26,13 +26,19 @@ class ProductController extends Controller
             $query->where('title', 'like', '%' . $request->keyword . '%');
         }
 
+        if ($request->filled('city')) {
+            $query->where('city', $request->city);
+        }
+
         $products = $query->orderByDesc('is_boosted')
             ->orderByDesc('created_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
+        $provinces = $this->provinces();
 
-        return view('home', compact('products', 'categories'));
+        return view('home', compact('products', 'categories', 'provinces'));
     }
 
     /**
@@ -49,15 +55,12 @@ class ProductController extends Controller
     }
 
     /**
-     * Danh sách sản phẩm CỦA TÔI (cần đăng nhập)
+     * Danh sách sản phẩm CỦA TÔI — trang "Quản lý sản phẩm".
+     * GIAO DIỆN DEMO: dùng dữ liệu mẫu viết sẵn trong view, không query DB thật.
      */
-    public function myProducts()
+    public function myProducts(Request $request)
     {
-        $products = Product::where('user_id', Auth::guard('api')->id())
-            ->orderByDesc('created_at')
-            ->paginate(10);
-
-        return view('products.my', compact('products'));
+        return view('products.my');
     }
 
     /**
@@ -66,19 +69,22 @@ class ProductController extends Controller
     public function create()
     {
         $categories = Category::orderBy('name')->get();
-        return view('products.create', compact('categories'));
+        $provinces = $this->provinces();
+        return view('products.create', compact('categories', 'provinces'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'category_id'       => 'required|exists:categories,id',
-            'title'             => 'required|string|max:255',
-            'description'       => 'nullable|string|max:255',
-            'price'             => 'nullable|numeric',
-            'rent_price_per_day'=> 'nullable|numeric',
-            'listing_type'      => 'required|in:sale,rent',
-            'condition'         => 'nullable|string|max:255',
+            'category_id'        => 'required|exists:categories,id',
+            'title'               => 'required|string|max:255',
+            'description'         => 'nullable|string|max:255',
+            'price'               => 'nullable|numeric',
+            'discount_percent'    => 'nullable|integer|min:1|max:90',
+            'rent_price_per_day'  => 'nullable|numeric',
+            'listing_type'        => 'required|in:sale,rent',
+            'condition'           => 'nullable|string|max:255',
+            'city'                => 'nullable|string|max:100',
         ]);
 
         $product = Product::create([
@@ -88,10 +94,12 @@ class ProductController extends Controller
             'slug'               => Str::slug($data['title']) . '-' . Str::random(6),
             'description'        => $data['description'] ?? null,
             'price'              => $data['price'] ?? null,
+            'discount_percent'   => $data['listing_type'] === 'sale' ? ($data['discount_percent'] ?? null) : null,
             'rent_price_per_day' => $data['rent_price_per_day'] ?? null,
             'listing_type'       => $data['listing_type'],
             'condition'          => $data['condition'] ?? null,
-            'status'             => 'pending', // chờ admin duyệt
+            'city'               => $data['city'] ?? null,
+            'status'             => 'pending',
         ]);
 
         return redirect()->route('products.my')
@@ -107,7 +115,8 @@ class ProductController extends Controller
         $this->authorizeOwner($product);
 
         $categories = Category::orderBy('name')->get();
-        return view('products.edit', compact('product', 'categories'));
+        $provinces = $this->provinces();
+        return view('products.edit', compact('product', 'categories', 'provinces'));
     }
 
     public function update(Request $request, $id)
@@ -116,16 +125,19 @@ class ProductController extends Controller
         $this->authorizeOwner($product);
 
         $data = $request->validate([
-            'category_id'       => 'required|exists:categories,id',
-            'title'             => 'required|string|max:255',
-            'description'       => 'nullable|string|max:255',
-            'price'             => 'nullable|numeric',
-            'rent_price_per_day'=> 'nullable|numeric',
-            'listing_type'      => 'required|in:sale,rent',
-            'condition'         => 'nullable|string|max:255',
+            'category_id'        => 'required|exists:categories,id',
+            'title'               => 'required|string|max:255',
+            'description'         => 'nullable|string|max:255',
+            'price'               => 'nullable|numeric',
+            'discount_percent'    => 'nullable|integer|min:1|max:90',
+            'rent_price_per_day'  => 'nullable|numeric',
+            'listing_type'        => 'required|in:sale,rent',
+            'condition'           => 'nullable|string|max:255',
+            'city'                => 'nullable|string|max:100',
         ]);
 
         $data['slug'] = Str::slug($data['title']) . '-' . Str::random(6);
+        $data['discount_percent'] = $data['listing_type'] === 'sale' ? ($data['discount_percent'] ?? null) : null;
         $product->update($data);
 
         return redirect()->route('products.my')
@@ -143,14 +155,22 @@ class ProductController extends Controller
             ->with('success', 'Đã xóa sản phẩm!');
     }
 
-    /**
-     * Chỉ chủ sở hữu (không phải admin) mới được sửa/xóa qua route này.
-     * Admin dùng route riêng trong Admin\ProductController.
-     */
     protected function authorizeOwner(Product $product)
     {
         if ($product->user_id !== Auth::guard('api')->id()) {
             abort(403, 'Bạn không có quyền thao tác trên sản phẩm này');
         }
+    }
+
+    private function provinces(): array
+    {
+        return [
+            'An Giang', 'Bắc Ninh', 'Cao Bằng', 'Cà Mau', 'Gia Lai', 'Hà Tĩnh',
+            'Hưng Yên', 'Khánh Hòa', 'Lai Châu', 'Lào Cai', 'Lâm Đồng', 'Lạng Sơn',
+            'Nghệ An', 'Ninh Bình', 'Phú Thọ', 'Quảng Ngãi', 'Quảng Ninh', 'Quảng Trị',
+            'Sơn La', 'Thanh Hóa', 'Cần Thơ', 'Huế', 'Hà Nội', 'Hải Phòng',
+            'Hồ Chí Minh', 'Đà Nẵng', 'Thái Nguyên', 'Tuyên Quang', 'Tây Ninh',
+            'Vĩnh Long', 'Điện Biên', 'Đắk Lắk', 'Đồng Nai', 'Đồng Tháp',
+        ];
     }
 }
