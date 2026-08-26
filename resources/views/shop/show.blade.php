@@ -132,13 +132,7 @@
                     <a href="{{ route('products.show', $product->id) }}"
                        class="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all">
                         <div class="aspect-square bg-gray-100">
-                            @if($product->images->first())
-                                <img src="{{ $product->images->first()->path }}" class="w-full h-full object-cover">
-                            @else
-                                <div class="w-full h-full bg-gradient-to-br {{ $product->placeholder_gradient }} flex items-center justify-center text-3xl">
-                                    {{ $product->category->icon ?? '📦' }}
-                                </div>
-                            @endif
+                            <x-product-thumb :product="$product" iconClass="w-9 h-9" />
                         </div>
                         <div class="p-3">
                             <div class="text-sm text-gray-800 font-medium line-clamp-2 min-h-[2.5rem]">{{ $product->title }}</div>

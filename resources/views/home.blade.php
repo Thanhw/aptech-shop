@@ -71,7 +71,7 @@
             <a href="{{ route('home', ['category_id' => $cat->id, 'keyword' => request('keyword'), 'city' => request('city')]) }}"
                class="shrink-0 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium border
                       {{ request('category_id') == $cat->id ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400' }}">
-                <span>{{ $cat->icon }}</span> {{ $cat->name }}
+                <x-icon :name="$cat->icon_key" class="w-4 h-4" /> {{ $cat->name }}
             </a>
         @endforeach
     </div>
@@ -94,13 +94,7 @@
                 <a href="{{ route('products.show', $product->id) }}"
                    class="group bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all">
                     <div class="relative aspect-square bg-gray-100">
-                        @if($product->images->first())
-                            <img src="{{ $product->images->first()->path }}" class="w-full h-full object-cover">
-                        @else
-                            <div class="w-full h-full bg-gradient-to-br {{ $product->placeholder_gradient }} flex items-center justify-center text-4xl">
-                                {{ $product->category->icon ?? '📦' }}
-                            </div>
-                        @endif
+                        <x-product-thumb :product="$product" iconClass="w-12 h-12" />
 
                         @if($product->isCurrentlyBoosted())
                             <span class="absolute top-2 left-2 bg-orange-500 text-white text-[11px] font-bold px-2 py-0.5 rounded">TIN ƯU TIÊN</span>

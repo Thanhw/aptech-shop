@@ -29,7 +29,7 @@
             'from-blue-400 to-indigo-500', 'from-pink-400 to-rose-500', 'from-emerald-400 to-teal-500',
             'from-amber-400 to-orange-500', 'from-purple-400 to-fuchsia-500',
         ];
-        $shopIcon = $product->category->icon ?? '📦';
+        $shopIconKey = $product->category->icon_key ?? 'box';
         $otherShopProducts = [
             ['name' => 'iPhone 12 Pro Max 128GB', 'price' => 9990000, 'time' => '3 giờ trước'],
             ['name' => 'Tai nghe AirPods Pro 2', 'price' => 3490000, 'time' => '3 giờ trước'],
@@ -50,8 +50,8 @@
         <a href="{{ route('home') }}" class="hover:text-orange-600">Trang chủ</a>
         <span>/</span>
         @if($product->category)
-            <a href="{{ route('home', ['category_id' => $product->category->id]) }}" class="hover:text-orange-600">
-                {{ $product->category->icon }} {{ $product->category->name }}
+            <a href="{{ route('home', ['category_id' => $product->category->id]) }}" class="hover:text-orange-600 inline-flex items-center gap-1">
+                <x-icon :name="$product->category->icon_key" class="w-3.5 h-3.5" /> {{ $product->category->name }}
             </a>
             <span>/</span>
         @endif
@@ -62,13 +62,7 @@
         <div class="lg:col-span-2 space-y-4">
             <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
                 <div class="relative aspect-video">
-                    @if($product->images->first())
-                        <img src="{{ $product->images->first()->path }}" class="w-full h-full object-cover">
-                    @else
-                        <div class="w-full h-full bg-gradient-to-br {{ $product->placeholder_gradient }} flex items-center justify-center text-7xl">
-                            {{ $product->category->icon ?? '📦' }}
-                        </div>
-                    @endif
+                    <x-product-thumb :product="$product" iconClass="w-20 h-20" />
 
                     @if($product->isCurrentlyBoosted())
                         <span class="absolute top-3 left-3 bg-orange-500 text-white text-xs font-bold px-2.5 py-1 rounded">TIN ƯU TIÊN</span>
@@ -283,8 +277,8 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             @foreach($otherShopProducts as $i => $item)
                 <div class="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all cursor-default">
-                    <div class="aspect-square bg-gradient-to-br {{ $demoGradients[$i % count($demoGradients)] }} flex items-center justify-center text-3xl">
-                        {{ $shopIcon }}
+                    <div class="aspect-square bg-gradient-to-br {{ $demoGradients[$i % count($demoGradients)] }} flex items-center justify-center text-white/90">
+                        <x-icon :name="$shopIconKey" class="w-9 h-9" />
                     </div>
                     <div class="p-3">
                         <div class="text-sm text-gray-800 font-medium line-clamp-2 min-h-[2.5rem]">{{ $item['name'] }}</div>
@@ -301,8 +295,8 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             @foreach($similarProducts as $i => $item)
                 <div class="bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all cursor-default">
-                    <div class="aspect-square bg-gradient-to-br {{ $demoGradients[($i + 2) % count($demoGradients)] }} flex items-center justify-center text-3xl">
-                        {{ $product->category->icon ?? '📦' }}
+                    <div class="aspect-square bg-gradient-to-br {{ $demoGradients[($i + 2) % count($demoGradients)] }} flex items-center justify-center text-white/90">
+                        <x-icon :name="$product->category->icon_key ?? 'box'" class="w-9 h-9" />
                     </div>
                     <div class="p-3">
                         <div class="text-sm text-gray-800 font-medium line-clamp-2 min-h-[2.5rem]">{{ $item['name'] }}</div>

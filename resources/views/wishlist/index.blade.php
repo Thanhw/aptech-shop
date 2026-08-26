@@ -23,13 +23,7 @@
                         </form>
                         <a href="{{ route('products.show', $product->id) }}">
                             <div class="relative aspect-square bg-gray-100">
-                                @if($product->images->first())
-                                    <img src="{{ $product->images->first()->path }}" class="w-full h-full object-cover">
-                                @else
-                                    <div class="w-full h-full bg-gradient-to-br {{ $product->placeholder_gradient }} flex items-center justify-center text-4xl">
-                                        {{ $product->category->icon ?? '📦' }}
-                                    </div>
-                                @endif
+                                <x-product-thumb :product="$product" iconClass="w-12 h-12" />
                             </div>
                             <div class="p-3">
                                 <div class="text-sm text-gray-800 font-medium line-clamp-2 min-h-[2.5rem]">{{ $product->title }}</div>

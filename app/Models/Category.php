@@ -24,41 +24,30 @@ class Category extends Model
     }
 
     /**
-     * Icon emoji tương ứng theo tên danh mục (khớp từ khoá, không phân biệt hoa/thường).
-     * Dùng cho chip danh mục ở trang chủ / sidebar.
+     * Tên icon SVG tương ứng theo tên danh mục (khớp từ khoá).
+     * Dùng cùng với component <x-icon name="..." /> để hiển thị.
      */
-    public function getIconAttribute(): string
+    public function getIconKeyAttribute(): string
     {
         $map = [
-            'điện thoại'      => '📱',
-            'phụ kiện'        => '🎧',
-            'máy tính'        => '💻',
-            'laptop'          => '💻',
-            'gia dụng'        => '🧺',
-            'đời sống'        => '🧺',
-            'thể thao'        => '⚽',
-            'du lịch'         => '🧳',
-            'thời trang nam'  => '👔',
-            'thời trang nữ'   => '👗',
-            'thời trang'      => '👕',
-            'nội thất'        => '🛋️',
-            'cây cảnh'        => '🪴',
-            'văn phòng'       => '🖨️',
-            'sở thích'        => '🎸',
-            'mẹ và bé'        => '🍼',
-            'thực phẩm'       => '🍎',
-            'điện lạnh'       => '❄️',
-            'thú cưng'        => '🐶',
-            'xe cộ'           => '🚗',
-            'bất động sản'    => '🏠',
-            'sách'            => '📚',
-            'đồng hồ'         => '⌚',
-            'trang sức'       => '💍',
-            'túi xách'        => '👜',
-            'giày'            => '👟',
-            'nhạc cụ'         => '🎸',
-            'đồ chơi'         => '🧸',
-            'mỹ phẩm'         => '💄',
+            'điện thoại'      => 'phone',
+            'phụ kiện'        => 'phone',
+            'máy tính'        => 'laptop',
+            'laptop'          => 'laptop',
+            'văn phòng'       => 'laptop',
+            'điện lạnh'       => 'laptop',
+            'thời trang'      => 'bag',
+            'giày'            => 'bag',
+            'túi xách'        => 'bag',
+            'trang sức'       => 'bag',
+            'đồng hồ'         => 'bag',
+            'mỹ phẩm'         => 'bag',
+            'gia dụng'        => 'home',
+            'đời sống'        => 'home',
+            'nội thất'        => 'home',
+            'cây cảnh'        => 'home',
+            'bất động sản'    => 'home',
+            'nhà'             => 'home',
         ];
 
         $name = mb_strtolower($this->name);
@@ -69,6 +58,6 @@ class Category extends Model
             }
         }
 
-        return '📦';
+        return 'box';
     }
 }
