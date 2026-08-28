@@ -28,15 +28,9 @@
                                        data-price="{{ $product->final_price ?? $product->price }}"
                                        onchange="recalculate()">
 
-                                <div class="w-16 h-16 rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
-                                    @if($product->images->first())
-                                        <img src="{{ $product->images->first()->path }}" class="w-full h-full object-cover">
-                                    @else
-                                        <div class="w-full h-full bg-gradient-to-br {{ $product->placeholder_gradient }} flex items-center justify-center text-2xl">
-                                            {{ $product->category->icon ?? '📦' }}
-                                        </div>
-                                    @endif
-                                </div>
+                            <div class="w-16 h-16 rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
+                                <x-product-thumb :product="$product" iconClass="w-7 h-7" />
+                            </div>
                                 <div class="flex-1 min-w-0">
                                     <a href="{{ route('products.show', $product->id) }}" class="text-sm font-semibold text-gray-800 hover:text-orange-600 line-clamp-1">
                                         {{ $product->title }}

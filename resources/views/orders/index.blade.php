@@ -2,7 +2,9 @@
 @section('title', 'Đơn mua')
 
 @section('content')
-    <h1 class="text-xl font-bold text-gray-800 mb-5">📦 Đơn mua</h1>
+    <h1 class="text-xl font-bold text-gray-800 mb-5 flex items-center gap-2">
+        <x-icon name="box" class="w-6 h-6" /> Đơn mua
+    </h1>
 
     @if($orders->isEmpty())
         <div class="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-500">
@@ -14,13 +16,7 @@
                 <div class="bg-white rounded-xl border border-gray-100 p-4 flex items-center gap-4">
                     <div class="w-16 h-16 rounded-lg shrink-0 overflow-hidden flex items-center justify-center">
                         @if($order->product)
-                            @if($order->product->images->first())
-                                <img src="{{ $order->product->images->first()->path }}" class="w-full h-full object-cover">
-                            @else
-                                <div class="w-full h-full bg-gradient-to-br {{ $order->product->placeholder_gradient }} flex items-center justify-center text-2xl">
-                                    {{ $order->product->category->icon ?? '📦' }}
-                                </div>
-                            @endif
+                            <x-product-thumb :product="$order->product" iconClass="w-7 h-7" />
                         @else
                             <div class="w-full h-full bg-gray-100 flex items-center justify-center text-gray-300 text-xl">📦</div>
                         @endif

@@ -135,9 +135,7 @@ class VipController extends Controller
         $package = $packages[$packageName];
 
         /*
-         * ==========================================
          * CHỈ GÓI THÁNG ĐƯỢC DÙNG THỬ
-         * ==========================================
          */
         if (
             $packageName === 'tháng'
@@ -145,16 +143,12 @@ class VipController extends Controller
         ) {
             $package['original_price'] = $package['price'];
 
-            // Giảm 100%
             $package['discount'] = $package['price'];
 
-            // Tổng = 0đ
             $package['final_price'] = 0;
 
-            // Đây là trial
             $package['trial'] = true;
 
-            // Trial chỉ 7 ngày
             $package['days'] = 7;
         } else {
 
@@ -282,9 +276,7 @@ class VipController extends Controller
         $package = $packages[$packageName];
 
         /*
-         * ==========================================
          * CHỈ GÓI THÁNG ĐƯỢC TRIAL
-         * ==========================================
          */
         if (
             $packageName === 'tháng'
@@ -314,13 +306,11 @@ class VipController extends Controller
         }
 
         /*
-         * ==========================================
          * GÓI TUẦN / QUÝ
          *
          * HOẶC
          *
          * GÓI THÁNG ĐÃ DÙNG TRIAL
-         * ==========================================
          */
 
         $user->is_vip = true;
