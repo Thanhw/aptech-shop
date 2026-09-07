@@ -3,10 +3,10 @@
 
         {{-- Phần 1: Thương hiệu --}}
         <div class="lg:w-72 lg:shrink-0">
-            <div class="flex items-center gap-1.5 mb-3">
+            <a href="{{ route('home') }}" class="flex items-center gap-1.5 mb-3">
                 <span class="text-2xl">🛒</span>
                 <span class="text-white font-extrabold text-lg">Aptech<span class="text-orange-500">Shop</span></span>
-            </div>
+            </a>
             <p class="text-gray-400 text-sm leading-relaxed mb-4">
                 Sàn mua bán đồ cũ uy tín, nhanh chóng và tiện lợi. Kết nối người mua – người bán trên khắp cả nước, giao dịch an toàn, giá tốt mỗi ngày.
             </p>
@@ -23,34 +23,40 @@
             </div>
         </div>
 
-        {{-- Phần 2, 3, 4: 3 cột link, chia đều bằng flex (KHÔNG dùng class "grid" để tránh đè CSS cũ) --}}
+        {{-- Phần 2, 3, 4: 3 cột link --}}
         <div class="flex flex-col sm:flex-row gap-8 sm:gap-10 text-sm flex-1 lg:justify-end">
             <div class="sm:w-40 shrink-0">
                 <div class="text-white font-semibold mb-3">Về chúng tôi</div>
                 <ul class="space-y-2.5 text-gray-400">
-                    <li><a href="#" class="hover:text-orange-500">Giới thiệu</a></li>
-                    <li><a href="#" class="hover:text-orange-500">Tuyển dụng</a></li>
-                    <li><a href="#" class="hover:text-orange-500">Điều khoản sử dụng</a></li>
-                    <li><a href="#" class="hover:text-orange-500">Quy chế hoạt động</a></li>
+                    <li><a href="{{ route('home') }}" class="hover:text-orange-500">Trang chủ</a></li>
+                    <li><a href="{{ route('products.index') }}" class="hover:text-orange-500">Sản phẩm</a></li>
+                    <li><a href="{{ route('categories.index') }}" class="hover:text-orange-500">Danh mục</a></li>
+                    <li><a href="{{ route('stores.index') }}" class="hover:text-orange-500">Cửa hàng</a></li>
                 </ul>
             </div>
 
             <div class="sm:w-40 shrink-0">
                 <div class="text-white font-semibold mb-3">Hỗ trợ</div>
                 <ul class="space-y-2.5 text-gray-400">
-                    <li><a href="#" class="hover:text-orange-500">Trung tâm trợ giúp</a></li>
-                    <li><a href="#" class="hover:text-orange-500">An toàn mua bán</a></li>
-                    <li><a href="#" class="hover:text-orange-500">Chính sách bảo mật</a></li>
-                    <li><a href="#" class="hover:text-orange-500">Giải quyết khiếu nại</a></li>
+                    @auth
+                        <li><a href="{{ route('orders.index') }}" class="hover:text-orange-500">Đơn hàng của tôi</a></li>
+                        <li><a href="{{ route('wishlist.index') }}" class="hover:text-orange-500">Sản phẩm yêu thích</a></li>
+                        <li><a href="{{ route('messages.index') }}" class="hover:text-orange-500">Tin nhắn</a></li>
+                        <li><a href="{{ route('notifications.index') }}" class="hover:text-orange-500">Thông báo</a></li>
+                    @else
+                        <li><a href="{{ route('login') }}" class="hover:text-orange-500">Đăng nhập</a></li>
+                        <li><a href="{{ route('register') }}" class="hover:text-orange-500">Đăng ký</a></li>
+                        <li><a href="{{ route('vip.index') }}" class="hover:text-orange-500">Gói VIP</a></li>
+                    @endauth
                 </ul>
             </div>
 
             <div class="sm:w-52 shrink-0">
                 <div class="text-white font-semibold mb-3">Liên hệ</div>
                 <ul class="space-y-2.5 text-gray-400">
-                    <li>Email: hotro@aptechshop.vn</li>
-                    <li>Hotline: 1900 xxxx</li>
-                    <li>Địa chỉ: PTIT, Hà Nội</li>
+                    <li>📧 Email: hotro@aptechshop.vn</li>
+                    <li>📞 Hotline: 1900 xxxx</li>
+                    <li>📍 Địa chỉ: PTIT, Hà Nội</li>
                 </ul>
             </div>
         </div>
@@ -58,10 +64,11 @@
 
     <div class="border-t border-gray-800 py-4">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
-            <span>© {{ date('Y') }} AptechShop</span>
+            <span>© {{ date('Y') }} AptechShop. All rights reserved.</span>
             <div class="flex items-center gap-4">
                 <a href="#" class="hover:text-orange-500">Điều khoản</a>
                 <a href="#" class="hover:text-orange-500">Bảo mật</a>
+                <a href="#" class="hover:text-orange-500">Chính sách</a>
             </div>
         </div>
     </div>

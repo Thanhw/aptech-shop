@@ -2,31 +2,51 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VipPackage extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
-        'user_id', 'name', 'price', 'duration_days',
-        'started_at', 'expires_at', 'status',
+        'name',
+        'description',
+        'price',
+        'duration_days',
+        'boost_products_limit',
+        'featured_products_limit',
+        'status',
     ];
 
-    protected function casts(): array
+    protected $casts = [
+        'price' => 'float',                    // ← FIX
+        'duration_days' => 'integer',
+        'boost_products_limit' => 'integer',
+        'featured_products_limit' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    public function userVips(): HasMany
     {
-        return [
-            'price' => 'decimal:2',
-            'started_at' => 'datetime',
-            'expires_at' => 'datetime',
-        ];
+        return $this->hasMany(UserVip::class);
     }
 
-    public function user()
+    /**
+     * Get formatted price
+     */
+    public function getFormattedPriceAttribute()
     {
-        return $this->belongsTo(User::class);
+        return number_format($this->price ?? 0, 0, ',', '.') . 'đ';
     }
 
-    public function isActive(): bool
+    /**
+     * Check if package is active
+     */
+    public function getIsActiveAttribute()
     {
-        return $this->status === 'active' && $this->expires_at->isFuture();
+        return $this->status === 'active';
     }
 }

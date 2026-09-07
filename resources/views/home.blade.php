@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Trang chủ - Aptech Shop')
+@section('title', 'Trang chủ - Sàn mua bán đồ cũ')
 
 @section('hero')
     <div class="relative overflow-hidden bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500">
@@ -39,10 +39,10 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-orange-500 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd"/>
                     </svg>
-                    <select name="city" class="w-full !border-0 !ring-0 !outline-none bg-transparent text-sm font-medium text-gray-700 truncate cursor-pointer">
+                    <select name="province" class="w-full !border-0 !ring-0 !outline-none bg-transparent text-sm font-medium text-gray-700 truncate cursor-pointer">
                         <option value="">Chọn khu vực</option>
                         @foreach($provinces as $p)
-                            <option value="{{ $p }}" @selected(request('city') == $p)>{{ $p }}</option>
+                            <option value="{{ $p }}" {{ request('province') == $p ? 'selected' : '' }}>{{ $p }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -62,13 +62,13 @@
 
 @section('content')
     <div class="flex gap-2 overflow-x-auto pb-4 pt-5 mb-4 -mx-1 px-1">
-        <a href="{{ route('home', ['city' => request('city')]) }}"
+        <a href="{{ route('home', ['province' => request('province')]) }}"
            class="shrink-0 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium border
                   {{ !request('category_id') ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400' }}">
             <span>🗂️</span> Tất cả
         </a>
         @foreach($categories as $cat)
-            <a href="{{ route('home', ['category_id' => $cat->id, 'keyword' => request('keyword'), 'city' => request('city')]) }}"
+            <a href="{{ route('home', ['category_id' => $cat->id, 'keyword' => request('keyword'), 'province' => request('province')]) }}"
                class="shrink-0 flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-medium border
                       {{ request('category_id') == $cat->id ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-700 border-gray-200 hover:border-orange-400' }}">
                 <x-icon :name="$cat->icon_key" class="w-4 h-4" /> {{ $cat->name }}
@@ -77,10 +77,14 @@
     </div>
 
     <h2 class="text-lg font-bold text-gray-800 mb-4">
-        @if(request('keyword')) Kết quả cho "{{ request('keyword') }}"
-        @else Tin đăng mới nhất
+        @if(request('keyword')) 
+            Kết quả cho "{{ request('keyword') }}"
+        @else 
+            Tin đăng mới nhất
         @endif
-        @if(request('city')) <span class="text-orange-600">tại {{ request('city') }}</span> @endif
+        @if(request('province')) 
+            <span class="text-orange-600">tại {{ request('province') }}</span> 
+        @endif
         <span class="text-gray-400 font-normal text-sm">({{ $products->total() }} sản phẩm)</span>
     </h2>
 
@@ -92,15 +96,52 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             @foreach($products as $product)
                 <a href="{{ route('products.show', $product->id) }}"
-                   class="group bg-white rounded-xl border border-gray-100 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all">
+                   class="group bg-white rounded-xl border 
+                          {{ $product->is_currently_boosted ? 'border-orange-300 shadow-md' : 'border-gray-100' }} 
+                          overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all">
                     <div class="relative aspect-square bg-gray-100">
-                        <x-product-thumb :product="$product" iconClass="w-12 h-12" />
-
-                        @if($product->isCurrentlyBoosted())
-                            <span class="absolute top-2 left-2 bg-orange-500 text-white text-[11px] font-bold px-2 py-0.5 rounded">TIN ƯU TIÊN</span>
+                        @if($product->images->first())
+                            <img src="{{ asset('storage/' . $product->images->first()->path) }}" 
+                                 alt="{{ $product->images->first()->alt_text ?? $product->title }}"
+                                 class="w-full h-full object-cover"
+                                 loading="lazy">
+                        @else
+                            <div class="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center text-4xl">
+                                📦
+                            </div>
                         @endif
-                        @if($product->listing_type === 'rent')
-                            <span class="absolute top-2 right-2 bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded">CHO THUÊ</span>
+
+                        {{-- Badge ưu tiên --}}
+                        @if($product->is_currently_boosted)
+                            @php
+                                $promotion = $product->promotions()->where('status', 'active')->first();
+                                $promotionType = $promotion->promotion_type ?? 'boost';
+                            @endphp
+                            
+                            @if($promotionType === 'boost')
+                                <span class="absolute top-2 left-2 bg-blue-500 text-white text-[11px] font-bold px-2 py-0.5 rounded shadow">
+                                    🚀 ƯU TIÊN
+                                </span>
+                            @elseif($promotionType === 'featured')
+                                <span class="absolute top-2 left-2 bg-yellow-500 text-white text-[11px] font-bold px-2 py-0.5 rounded shadow">
+                                    ⭐ NỔI BẬT
+                                </span>
+                            @elseif($promotionType === 'highlight')
+                                <span class="absolute top-2 left-2 bg-red-500 text-white text-[11px] font-bold px-2 py-0.5 rounded shadow">
+                                    ✨ ĐẶC BIỆT
+                                </span>
+                            @endif
+                        @endif
+                        
+                        {{-- Condition badge --}}
+                        @if($product->condition_type === 'new')
+                            <span class="absolute top-2 right-2 bg-green-600 text-white text-[11px] font-bold px-2 py-0.5 rounded">MỚI</span>
+                        @elseif($product->condition_type === 'like_new')
+                            <span class="absolute top-2 right-2 bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded">NHƯ MỚI</span>
+                        @elseif($product->condition_type === 'used_good')
+                            <span class="absolute top-2 right-2 bg-yellow-600 text-white text-[11px] font-bold px-2 py-0.5 rounded">TỐT</span>
+                        @elseif($product->condition_type === 'used_fair')
+                            <span class="absolute top-2 right-2 bg-orange-600 text-white text-[11px] font-bold px-2 py-0.5 rounded">KHÁ</span>
                         @endif
                     </div>
 
@@ -109,15 +150,24 @@
                             {{ $product->title }}
                         </div>
                         <div class="mt-1.5 text-red-600 font-bold">
-                            @if($product->listing_type === 'rent')
-                                {{ number_format($product->rent_price_per_day) }}đ<span class="text-xs font-normal text-gray-500">/ngày</span>
-                            @else
-                                {{ number_format($product->price) }}đ
+                            {{ number_format($product->price, 0, ',', '.') }}đ
+                            @if($product->original_price && $product->original_price > $product->price)
+                                <span class="text-xs font-normal text-gray-400 line-through ml-1">
+                                    {{ number_format($product->original_price, 0, ',', '.') }}đ
+                                </span>
                             @endif
                         </div>
                         <div class="mt-1.5 flex items-center justify-between text-xs text-gray-400">
-                            <span>{{ $product->city ?? ($product->category->name ?? '') }}</span>
-                            <span>{{ $product->created_at->diffForHumans() }}</span>
+                            <span class="truncate">
+                                @if($product->location_district)
+                                    {{ $product->location_district }}
+                                @elseif($product->location_province)
+                                    {{ $product->location_province }}
+                                @else
+                                    {{ $product->category->name ?? 'Chưa phân loại' }}
+                                @endif
+                            </span>
+                            <span class="shrink-0 ml-2">{{ $product->created_at ? $product->created_at->diffForHumans() : '' }}</span>
                         </div>
                     </div>
                 </a>
@@ -125,7 +175,7 @@
         </div>
 
         <div class="mt-6">
-            {{ $products->links() }}
+            {{ $products->appends(request()->query())->links() }}
         </div>
     @endif
 @endsection

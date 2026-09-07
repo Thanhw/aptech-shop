@@ -1,92 +1,193 @@
 @extends('layouts.admin')
 @section('title', 'Tổng quan - Quản trị')
 
-@section('admin-content')
-    @php
-        // ==== DỮ LIỆU MẪU CHO MỤC ĐÍCH DEMO GIAO DIỆN — KHÔNG PHẢI SỐ LIỆU THẬT ====
-        $stats = [
-            'total_users'    => 1284,
-            'total_sellers'  => 312,
-            'total_products' => 2650,
-            'pending_review' => 47,
-            'total_revenue'  => 186500000,
-            'total_orders'   => 356,
-        ];
-        $weekly = [
-            ['label' => 'T2', 'value' => 45], ['label' => 'T3', 'value' => 60], ['label' => 'T4', 'value' => 38],
-            ['label' => 'T5', 'value' => 72], ['label' => 'T6', 'value' => 50], ['label' => 'T7', 'value' => 90], ['label' => 'CN', 'value' => 65],
-        ];
-        $barColors = ['bg-orange-500', 'bg-amber-500', 'bg-red-400', 'bg-yellow-500', 'bg-rose-400', 'bg-orange-400', 'bg-amber-400'];
-        $maxWeekly = max(array_column($weekly, 'value'));
-        $topCategories = [
-            ['name' => 'Điện thoại & Phụ kiện', 'sold' => 412, 'revenue' => 58200000],
-            ['name' => 'Máy tính & Laptop', 'sold' => 198, 'revenue' => 71400000],
-            ['name' => 'Thời trang Nam', 'sold' => 356, 'revenue' => 12800000],
-            ['name' => 'Thời trang Nữ', 'sold' => 289, 'revenue' => 9600000],
-        ];
-    @endphp
-
+@section('content')
     <h1 class="text-xl font-bold text-gray-800 mb-5">Tổng quan hệ thống</h1>
 
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Tổng người dùng</div>
-            <div class="text-xl font-bold text-gray-800">{{ number_format($stats['total_users']) }}</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Người bán</div>
-            <div class="text-xl font-bold text-gray-800">{{ number_format($stats['total_sellers']) }}</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Tổng sản phẩm</div>
-            <div class="text-xl font-bold text-gray-800">{{ number_format($stats['total_products']) }}</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Chờ duyệt</div>
-            <div class="text-xl font-bold text-amber-600">{{ $stats['pending_review'] }}</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Doanh thu phí nền tảng</div>
-            <div class="text-xl font-bold text-gray-800">{{ number_format($stats['total_revenue']) }}đ</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-100 p-4">
-            <div class="text-xs text-gray-400 mb-1">Tổng đơn hàng</div>
-            <div class="text-xl font-bold text-gray-800">{{ number_format($stats['total_orders']) }}</div>
-        </div>
-    </div>
-
-    <div class="bg-white rounded-xl border border-gray-100 p-5 mb-6">
-        <div class="text-sm font-semibold text-gray-700 mb-5">Đơn hàng 7 ngày gần nhất</div>
-        <div class="flex items-end gap-4 h-48">
-            @foreach($weekly as $i => $day)
-                <div class="flex-1 flex flex-col items-center justify-end h-full gap-2">
-                    <span class="text-[11px] text-gray-500 font-medium">{{ $day['value'] }}</span>
-                    <div class="w-full max-w-10 rounded-t-md {{ $barColors[$i % count($barColors)] }}"
-                         style="height: {{ ($day['value'] / $maxWeekly) * 100 }}%"></div>
-                    <span class="text-xs text-gray-400">{{ $day['label'] }}</span>
+    {{-- Thống kê - Clickable --}}
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {{-- Tổng người dùng --}}
+        <a href="{{ route('admin.users.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Tổng người dùng</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalUsers) }}</div>
                 </div>
-            @endforeach
+                <span class="text-2xl group-hover:scale-110 transition-transform">👥</span>
+            </div>
+        </a>
+
+        {{-- Người bán --}}
+        <a href="{{ route('admin.sellers.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Người bán</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalSellers) }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">🏪</span>
+            </div>
+        </a>
+
+        {{-- Tổng sản phẩm --}}
+        <a href="{{ route('admin.products.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Tổng sản phẩm</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalProducts) }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">📦</span>
+            </div>
+        </a>
+
+        {{-- Tổng cửa hàng --}}
+        <a href="{{ route('admin.stores.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Tổng cửa hàng</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalStores) }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">🏬</span>
+            </div>
+        </a>
+
+        {{-- Tổng đơn hàng --}}
+        <a href="{{ route('admin.orders.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Tổng đơn hàng</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalOrders) }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">📋</span>
+            </div>
+        </a>
+
+        {{-- Doanh thu --}}
+        <a href="{{ route('admin.cashflow') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Doanh thu</div>
+                    <div class="text-xl font-bold text-green-600">{{ number_format($totalRevenue) }}đ</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">💰</span>
+            </div>
+        </a>
+
+        {{-- Báo cáo chờ xử lý --}}
+        <a href="{{ route('admin.reports.index') }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Báo cáo chờ xử lý</div>
+                    <div class="text-xl font-bold text-amber-600">{{ $pendingReports }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">⚠️</span>
+            </div>
+        </a>
+
+        {{-- Sản phẩm chờ duyệt --}}
+        <a href="{{ route('admin.products.index', ['status' => 'pending']) }}" 
+           class="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-lg hover:border-orange-300 transition-all group">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">Sản phẩm chờ duyệt</div>
+                    <div class="text-xl font-bold text-orange-600">{{ $pendingProducts }}</div>
+                </div>
+                <span class="text-2xl group-hover:scale-110 transition-transform">⏳</span>
+            </div>
+        </a>
+    </div>
+
+    {{-- Đơn hàng gần đây + Người dùng mới --}}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div class="bg-white rounded-xl border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-sm font-semibold text-gray-700">Đơn hàng gần đây</div>
+                <a href="{{ route('admin.orders.index') }}" class="text-xs text-orange-500 hover:text-orange-600">
+                    Xem tất cả →
+                </a>
+            </div>
+            @forelse($recentOrders as $order)
+                <a href="{{ route('admin.orders.show', $order) }}" 
+                   class="flex items-center justify-between py-2 border-b border-gray-50 hover:bg-gray-50 px-2 rounded-lg transition-colors">
+                    <div>
+                        <div class="text-sm font-medium">{{ $order->order_code }}</div>
+                        <div class="text-xs text-gray-400">{{ $order->buyer->username ?? '—' }} · {{ $order->created_at->diffForHumans() }}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm font-bold text-red-600">{{ number_format($order->total_amount) }}đ</div>
+                        <span class="text-xs text-gray-400">{{ $order->status }}</span>
+                    </div>
+                </a>
+            @empty
+                <div class="text-center text-gray-500 py-8">Không có đơn hàng nào.</div>
+            @endforelse
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-100 p-5">
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-sm font-semibold text-gray-700">Người dùng mới</div>
+                <a href="{{ route('admin.users.index') }}" class="text-xs text-orange-500 hover:text-orange-600">
+                    Xem tất cả →
+                </a>
+            </div>
+            @forelse($recentUsers as $user)
+                <a href="{{ route('admin.users.edit', $user) }}" 
+                   class="flex items-center gap-3 py-2 border-b border-gray-50 hover:bg-gray-50 px-2 rounded-lg transition-colors">
+                    <div class="w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center font-bold text-sm">
+                        {{ strtoupper(substr($user->username ?? 'U', 0, 1)) }}
+                    </div>
+                    <div class="flex-1">
+                        <div class="text-sm font-medium">{{ $user->username }}</div>
+                        <div class="text-xs text-gray-400">{{ $user->email }}</div>
+                    </div>
+                    <span class="text-xs text-gray-400">{{ $user->created_at->diffForHumans() }}</span>
+                </a>
+            @empty
+                <div class="text-center text-gray-500 py-8">Không có người dùng mới.</div>
+            @endforelse
         </div>
     </div>
 
+    {{-- Sản phẩm mới nhất --}}
     <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 text-sm font-semibold text-gray-700">Danh mục bán chạy</div>
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div class="text-sm font-semibold text-gray-700">Sản phẩm mới nhất</div>
+            <a href="{{ route('admin.products.index') }}" class="text-xs text-orange-500 hover:text-orange-600">
+                Xem tất cả →
+            </a>
+        </div>
         <table class="w-full text-sm">
             <thead>
-                <tr class="text-left text-gray-400 text-xs">
-                    <th class="px-5 py-2 font-medium">Danh mục</th>
-                    <th class="px-5 py-2 font-medium">Đã bán</th>
-                    <th class="px-5 py-2 font-medium">Doanh thu</th>
+                <tr class="text-left text-gray-400 text-xs bg-gray-50">
+                    <th class="px-5 py-2 font-medium">Sản phẩm</th>
+                    <th class="px-5 py-2 font-medium">Người bán</th>
+                    <th class="px-5 py-2 font-medium">Giá</th>
+                    <th class="px-5 py-2 font-medium">Trạng thái</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach($topCategories as $c)
-                    <tr class="border-t border-gray-50">
-                        <td class="px-5 py-3 text-gray-800">{{ $c['name'] }}</td>
-                        <td class="px-5 py-3 text-gray-600">{{ $c['sold'] }}</td>
-                        <td class="px-5 py-3 text-red-600 font-semibold">{{ number_format($c['revenue']) }}đ</td>
+                @forelse($recentProducts as $product)
+                    <tr class="border-t border-gray-50 hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ route('admin.products.show', $product) }}'">
+                        <td class="px-5 py-3 text-gray-800">{{ $product->title }}</td>
+                        <td class="px-5 py-3 text-gray-600">{{ $product->seller->username ?? '—' }}</td>
+                        <td class="px-5 py-3 text-gray-600">{{ number_format($product->price) }}đ</td>
+                        <td class="px-5 py-3">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">
+                                {{ $product->status }}
+                            </span>
+                        </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-5 py-16 text-center text-gray-500">Không có sản phẩm nào.</td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
