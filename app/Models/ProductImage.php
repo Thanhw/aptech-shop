@@ -2,25 +2,38 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductImage extends Model
 {
-    protected $fillable = ['product_id', 'path', 'is_primary'];
+    use HasFactory;
 
-    protected function casts(): array
-    {
-        return [
-            'is_primary' => 'boolean',
-        ];
-    }
+    protected $fillable = [
+        'product_id',
+        'path',
+        'alt_text',
+        'sort_order',
+        'is_primary',
+    ];
 
-    public function product()
+    protected $casts = [
+        'is_primary' => 'boolean',
+        'sort_order' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
-    public function getUrlAttribute(): string
+    /**
+     * Get full image URL
+     */
+    public function getUrlAttribute()
     {
         return asset('storage/' . $this->path);
     }

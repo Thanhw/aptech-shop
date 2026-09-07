@@ -4,139 +4,254 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'user_id', 'category_id', 'title', 'slug', 'description',
-        'price', 'discount_percent', 'rent_price_per_day', 'listing_type', 'condition', 'city',
-        'status', 'views', 'is_boosted', 'boosted_until',
+        'seller_id',
+        'store_id',
+        'category_id',
+        'title',
+        'slug',
+        'description',
+        'price',
+        'original_price',
+        'condition_type',
+        'listing_type',
+        'quantity',
+        'location_province',
+        'location_district',
+        'location_ward',
+        'status',
+        'views',
+        'is_boosted',
+        'boosted_until',
+        'published_at',
+        'expires_at',
     ];
 
-    protected function casts(): array
+    protected $casts = [
+        'price' => 'float',           // ← Đổi từ decimal:2 thành float
+        'original_price' => 'float',  // ← Đổi từ decimal:2 thành float
+        'is_boosted' => 'boolean',
+        'boosted_until' => 'datetime',
+        'published_at' => 'datetime',
+        'expires_at' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'deleted_at' => 'datetime',
+    ];
+
+    /**
+     * Boot the model.
+     */
+    protected static function boot()
     {
-        return [
-            'price' => 'decimal:2',
-            'rent_price_per_day' => 'decimal:2',
-            'discount_percent' => 'integer',
-            'is_boosted' => 'boolean',
-            'boosted_until' => 'datetime',
-        ];
+        parent::boot();
+
+        // Tự động tạo slug khi tạo mới
+        static::creating(function ($product) {
+            if (empty($product->slug)) {
+                $product->slug = Str::slug($product->title) . '-' . time();
+            }
+        });
     }
 
-    public function seller()
+    /**
+     * Scope: Chỉ lấy sản phẩm đang active
+     */
+    public function scopeActive($query)
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $query->where('status', 'active');
     }
 
-    public function category()
+    /**
+     * Scope: Sản phẩm đang boost
+     */
+    public function scopeBoosted($query)
     {
-        return $this->belongsTo(Category::class);
+        return $query->where('is_boosted', true)
+            ->where('boosted_until', '>', now());
     }
 
-    public function images()
+    /**
+     * Scope: Lọc theo tỉnh/thành
+     */
+    public function scopeInProvince($query, $province)
     {
-        return $this->hasMany(ProductImage::class);
+        if ($province) {
+            return $query->where('location_province', $province);
+        }
+        return $query;
     }
 
-    public function primaryImage()
+    /**
+     * Scope: Tìm kiếm theo keyword
+     */
+
+    public function scopeBoostedFirst($query)
     {
-        return $this->hasOne(ProductImage::class)->where('is_primary', true);
+        return $query->orderByRaw('CASE WHEN is_boosted = 1 AND boosted_until > NOW() THEN 0 ELSE 1 END')
+            ->orderByDesc('is_boosted')
+            ->orderByDesc('boosted_until');
     }
 
-    public function orders()
+    public function scopeSearch($query, $keyword)
     {
-        return $this->hasMany(Order::class);
+        if ($keyword) {
+            return $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', '%' . $keyword . '%')
+                    ->orWhere('description', 'like', '%' . $keyword . '%');
+            });
+        }
+        return $query;
     }
 
-    public function reviews()
+    /**
+     * Get formatted price
+     */
+    public function getFormattedPriceAttribute()
     {
-        return $this->hasMany(Review::class);
+        return number_format($this->price, 0, ',', '.') . 'đ';
     }
 
-    public function canBeSold(): bool
+    /**
+     * Get formatted original price
+     */
+    public function getFormattedOriginalPriceAttribute()
     {
-        return in_array($this->listing_type, ['sale', 'both']);
+        if ($this->original_price) {
+            return number_format($this->original_price, 0, ',', '.') . 'đ';
+        }
+        return null;
     }
 
-    public function canBeRented(): bool
-    {
-        return in_array($this->listing_type, ['rent', 'both']);
-    }
-
-    public function isCurrentlyBoosted(): bool
+    /**
+     * Check if product is currently boosted
+     */
+    public function getIsCurrentlyBoostedAttribute()
     {
         return $this->is_boosted && $this->boosted_until && $this->boosted_until->isFuture();
     }
 
-    public function hasDiscount(): bool
+    /**
+     * Get primary image
+     */
+    public function getPrimaryImageAttribute()
     {
-        return $this->listing_type === 'sale' && $this->discount_percent && $this->discount_percent > 0;
-    }
-
-    public function getFinalPriceAttribute(): ?float
-    {
-        if (!$this->price) {
-            return null;
-        }
-        if ($this->hasDiscount()) {
-            return round((float) $this->price * (100 - $this->discount_percent) / 100);
-        }
-        return (float) $this->price;
-    }
-
-    public function getConditionLabelAttribute(): string
-    {
-        $map = [
-            'new'        => 'Mới',
-            'like_new'   => 'Như mới',
-            'used_good'  => 'Đã dùng - còn tốt',
-            'used_fair'  => 'Đã dùng - bình thường',
-            'used_worn'  => 'Đã dùng - cũ nhiều',
-        ];
-
-        $raw = $this->condition;
-        if (!$raw) {
-            return '—';
-        }
-
-        return $map[$raw] ?? ucfirst(str_replace('_', ' ', $raw));
-    }
-
-    public function getStatusLabelAttribute(): string
-    {
-        return [
-            'active'  => 'Đang hiển thị',
-            'pending' => 'Chờ duyệt',
-            'sold'    => 'Đã bán',
-            'hidden'  => 'Đã ẩn',
-        ][$this->status] ?? $this->status;
+        return $this->images()
+            ->orderByDesc('is_primary')
+            ->orderBy('sort_order')
+            ->first();
     }
 
     /**
-     * Màu gradient placeholder khi sản phẩm chưa có ảnh thật (demo).
-     * Cố định theo id, không đổi mỗi lần load lại trang.
+     * Get display location
      */
-    public function getPlaceholderGradientAttribute(): string
+    public function getDisplayLocationAttribute()
     {
-        $gradients = [
-            'from-blue-400 to-indigo-500',
-            'from-pink-400 to-rose-500',
-            'from-emerald-400 to-teal-500',
-            'from-amber-400 to-orange-500',
-            'from-purple-400 to-fuchsia-500',
-            'from-cyan-400 to-blue-500',
-            'from-lime-400 to-green-500',
-            'from-red-400 to-pink-500',
-        ];
-
-        return $gradients[$this->id % count($gradients)];
+        return $this->location_district
+            ?? $this->location_province
+            ?? ($this->category->name ?? 'Chưa phân loại');
     }
 
-    public function scopeOrderedForListing($query)
+    /**
+     * Relationships
+     */
+    public function seller(): BelongsTo
     {
-        return $query->orderByDesc('is_boosted')->orderByDesc('created_at');
+        return $this->belongsTo(User::class, 'seller_id');
+    }
+
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class);
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'product_tags');
+    }
+
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    public function cartItems(): HasMany
+    {
+        return $this->hasMany(CartItem::class);
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(ProductPromotion::class);
+    }
+
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
+    /**
+     * Get condition label
+     */
+    public function getConditionLabelAttribute()
+    {
+        $labels = [
+            'new' => 'Mới',
+            'like_new' => 'Như mới',
+            'used_good' => 'Đã dùng - Tốt',
+            'used_fair' => 'Đã dùng - Khá',
+        ];
+
+        return $labels[$this->condition_type] ?? $this->condition_type;
+    }
+
+    public function scopeVipFirst($query)
+    {
+        return $query->orderByRaw('CASE WHEN EXISTS (
+        SELECT 1 FROM user_vips 
+        WHERE user_vips.user_id = products.seller_id 
+        AND user_vips.status = "active" 
+        AND user_vips.end_date > NOW()
+    ) THEN 0 ELSE 1 END');
     }
 }

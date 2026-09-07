@@ -12,7 +12,7 @@
         <div class="mb-4">
             <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Địa chỉ Email</label>
             <input type="email" name="email" id="email" value="{{ old('email') }}" required
-                   class="w-full px-3 py-2 !border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 @error('email') !border-red-500 @else !border-gray-300 @enderror">
+                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 @error('email') border-red-500 @else border-gray-300 @enderror">
             @error('email')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror
@@ -21,7 +21,7 @@
         <div class="mb-6">
             <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Mật khẩu</label>
             <input type="password" name="password" id="password" required
-                   class="w-full px-3 py-2 !border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 @error('password') !border-red-500 @else !border-gray-300 @enderror">
+                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 @error('password') border-red-500 @else border-gray-300 @enderror">
             @error('password')
                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
             @enderror

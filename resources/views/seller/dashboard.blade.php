@@ -3,30 +3,33 @@
 
 @section('content')
     @php
-        // ==== DỮ LIỆU MẪU CHO MỤC ĐÍCH DEMO GIAO DIỆN — KHÔNG PHẢI SỐ LIỆU THẬT ====
-        $stats = [
-            'revenue' => 48500000,
-            'orders'  => 23,
-            'active'  => 12,
-            'views'   => 1840,
-        ];
-        $weekly = [
-            ['label' => 'T2', 'value' => 40],
-            ['label' => 'T3', 'value' => 65],
-            ['label' => 'T4', 'value' => 35],
-            ['label' => 'T5', 'value' => 80],
-            ['label' => 'T6', 'value' => 55],
-            ['label' => 'T7', 'value' => 95],
-            ['label' => 'CN', 'value' => 60],
-        ];
-        $barColors = ['bg-orange-500', 'bg-amber-500', 'bg-red-400', 'bg-yellow-500', 'bg-rose-400', 'bg-orange-400', 'bg-amber-400'];
-        $topProducts = [
-            ['name' => 'iPhone 13 Pro Max 256GB cũ đẹp', 'sold' => 8, 'revenue' => 124000000],
-            ['name' => 'MacBook Air M1 2020 8GB/256GB', 'sold' => 5, 'revenue' => 82500000],
-            ['name' => 'Samsung Galaxy S22 Ultra', 'sold' => 4, 'revenue' => 44800000],
-            ['name' => 'Laptop Dell XPS 13 i7', 'sold' => 3, 'revenue' => 56700000],
-        ];
-        $maxWeekly = max(array_column($weekly, 'value'));
+        $currentUser = Auth::user() ?? Auth::guard('api')->user();
+        $sellerId = $currentUser->id;
+        
+        $totalRevenue = \App\Models\SellerOrder::where('seller_id', $sellerId)
+            ->whereIn('status', ['delivered', 'completed'])
+            ->sum('total_amount');
+        $totalOrders = \App\Models\SellerOrder::where('seller_id', $sellerId)->count();
+        $activeProducts = \App\Models\Product::where('seller_id', $sellerId)
+            ->where('status', 'active')
+            ->count();
+        $totalViews = \App\Models\Product::where('seller_id', $sellerId)->sum('views');
+        
+        $recentOrders = \App\Models\SellerOrder::with(['order.buyer', 'items.product'])
+            ->where('seller_id', $sellerId)
+            ->latest()
+            ->take(5)
+            ->get();
+            
+        $topProducts = \App\Models\Product::withCount(['orderItems as sold_count' => function($q) {
+                $q->whereHas('sellerOrder', function($sq) {
+                    $sq->whereIn('status', ['delivered', 'completed']);
+                });
+            }])
+            ->where('seller_id', $sellerId)
+            ->orderByDesc('sold_count')
+            ->take(5)
+            ->get();
     @endphp
 
     <div class="flex flex-col lg:flex-row gap-6">
@@ -38,59 +41,65 @@
             {{-- Thẻ thống kê --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-xl border border-gray-100 p-4">
-                    <div class="text-xs text-gray-400 mb-1">Doanh thu (tháng)</div>
-                    <div class="text-xl font-bold text-gray-800">{{ number_format($stats['revenue']) }}đ</div>
+                    <div class="text-xs text-gray-400 mb-1">Doanh thu</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalRevenue) }}đ</div>
                 </div>
                 <div class="bg-white rounded-xl border border-gray-100 p-4">
                     <div class="text-xs text-gray-400 mb-1">Đơn đã bán</div>
-                    <div class="text-xl font-bold text-gray-800">{{ $stats['orders'] }}</div>
+                    <div class="text-xl font-bold text-gray-800">{{ $totalOrders }}</div>
                 </div>
                 <div class="bg-white rounded-xl border border-gray-100 p-4">
                     <div class="text-xs text-gray-400 mb-1">Sản phẩm đang bán</div>
-                    <div class="text-xl font-bold text-gray-800">{{ $stats['active'] }}</div>
+                    <div class="text-xl font-bold text-gray-800">{{ $activeProducts }}</div>
                 </div>
                 <div class="bg-white rounded-xl border border-gray-100 p-4">
                     <div class="text-xs text-gray-400 mb-1">Tổng lượt xem</div>
-                    <div class="text-xl font-bold text-gray-800">{{ number_format($stats['views']) }}</div>
+                    <div class="text-xl font-bold text-gray-800">{{ number_format($totalViews) }}</div>
                 </div>
             </div>
 
-            {{-- Biểu đồ cột doanh thu tuần --}}
+            {{-- Đơn hàng gần đây --}}
             <div class="bg-white rounded-xl border border-gray-100 p-5">
-                <div class="text-sm font-semibold text-gray-700 mb-5">Doanh thu 7 ngày gần nhất</div>
-                <div class="flex items-end gap-4 h-48">
-                    @foreach($weekly as $i => $day)
-                        <div class="flex-1 flex flex-col items-center justify-end h-full gap-2">
-                            <span class="text-[11px] text-gray-500 font-medium">{{ number_format($day['value']) }}%</span>
-                            <div class="w-full max-w-10 rounded-t-md {{ $barColors[$i % count($barColors)] }} transition-all"
-                                 style="height: {{ ($day['value'] / $maxWeekly) * 100 }}%"></div>
-                            <span class="text-xs text-gray-400">{{ $day['label'] }}</span>
+                <div class="text-sm font-semibold text-gray-700 mb-4">Đơn hàng gần đây</div>
+                @forelse($recentOrders as $sellerOrder)
+                    <div class="flex items-center justify-between py-3 border-b border-gray-50">
+                        <div>
+                            <div class="text-sm font-medium">{{ $sellerOrder->order->order_code }}</div>
+                            <div class="text-xs text-gray-400">
+                                {{ $sellerOrder->order->buyer->username ?? '—' }} · {{ $sellerOrder->created_at->diffForHumans() }}
+                            </div>
                         </div>
-                    @endforeach
-                </div>
+                        <div class="text-right">
+                            <div class="text-sm font-bold text-red-600">{{ number_format($sellerOrder->total_amount) }}đ</div>
+                            <span class="text-xs text-gray-400">{{ $sellerOrder->status }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-center text-gray-500 py-8">Chưa có đơn hàng nào.</div>
+                @endforelse
             </div>
 
             {{-- Sản phẩm bán chạy --}}
             <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
                 <div class="px-5 py-4 border-b border-gray-100 text-sm font-semibold text-gray-700">Sản phẩm bán chạy</div>
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-gray-400 text-xs">
-                            <th class="px-5 py-2 font-medium">Sản phẩm</th>
-                            <th class="px-5 py-2 font-medium">Đã bán</th>
-                            <th class="px-5 py-2 font-medium">Doanh thu</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($topProducts as $p)
-                            <tr class="border-t border-gray-50">
-                                <td class="px-5 py-3 text-gray-800">{{ $p['name'] }}</td>
-                                <td class="px-5 py-3 text-gray-600">{{ $p['sold'] }}</td>
-                                <td class="px-5 py-3 text-red-600 font-semibold">{{ number_format($p['revenue']) }}đ</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                @forelse($topProducts as $product)
+                    <div class="flex items-center gap-4 px-5 py-3 border-b border-gray-50">
+                        <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
+                            @if($product->images->first())
+                                <img src="{{ asset('storage/' . $product->images->first()->path) }}" class="w-full h-full object-cover">
+                            @else
+                                <span>📦</span>
+                            @endif
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm text-gray-800 line-clamp-1">{{ $product->title }}</div>
+                            <div class="text-xs text-gray-400">{{ $product->sold_count ?? 0 }} đã bán</div>
+                        </div>
+                        <div class="text-sm font-semibold text-red-600">{{ number_format($product->price) }}đ</div>
+                    </div>
+                @empty
+                    <div class="text-center text-gray-500 py-8">Chưa có sản phẩm nào.</div>
+                @endforelse
             </div>
         </div>
     </div>
