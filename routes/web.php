@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 | PUBLIC: ai cũng xem được, không cần đăng nhập
 |--------------------------------------------------------------------------
 */
+
 Route::get('/', [ProductController::class, 'index'])->name('home');
 Route::get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/shop/{user}', [ShopController::class, 'show'])->name('shop.show');
@@ -43,17 +44,17 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 */
 Route::middleware('jwt.web')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
-   Route::get('/vip', [VipController::class, 'index'])
-    ->name('vip.index');
+    Route::get('/vip', [VipController::class, 'index'])
+        ->name('vip.index');
 
-Route::post('/vip/trial', [VipController::class, 'trial'])
-    ->name('vip.trial');
+    Route::post('/vip/trial', [VipController::class, 'trial'])
+        ->name('vip.trial');
 
-Route::post('/vip/subscribe', [VipController::class, 'subscribe'])
-    ->name('vip.subscribe');
+    Route::post('/vip/subscribe', [VipController::class, 'subscribe'])
+        ->name('vip.subscribe');
 
-Route::post('/vip/payment', [VipController::class, 'processPayment'])
-    ->name('vip.payment');
+    Route::post('/vip/payment', [VipController::class, 'processPayment'])
+        ->name('vip.payment');
 
     Route::get('/my-products', [ProductController::class, 'myProducts'])->name('products.my');
     Route::get('/products-create', [ProductController::class, 'create'])->name('products.create');
@@ -63,7 +64,14 @@ Route::post('/vip/payment', [VipController::class, 'processPayment'])
     Route::delete('/products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
 
     Route::get('/seller/dashboard', [SellerDashboardController::class, 'index'])->name('seller.dashboard');
-    Route::get('/seller/wallet', [SellerWalletController::class, 'index'])->name('seller.wallet');
+    Route::get('/seller/wallet', [SellerWalletController::class, 'index'])
+        ->name('seller.wallet');
+
+    Route::post('/seller/wallet/deposit', [SellerWalletController::class, 'deposit'])
+        ->name('seller.wallet.deposit');
+
+    Route::post('/seller/wallet/withdraw', [SellerWalletController::class, 'withdraw'])
+        ->name('seller.wallet.withdraw');
     Route::get('/seller/customers', [SellerCustomerController::class, 'index'])->name('seller.customers');
 
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
