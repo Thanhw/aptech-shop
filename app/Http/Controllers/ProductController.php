@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
@@ -33,22 +34,20 @@ class ProductController extends Controller
             return null;
         }
     }
+    
 
     /**
      * Trang chủ.
      * Ai cũng xem được sản phẩm đang active.
      */
-    public function index(Request $request)
+   public function index(Request $request)
 {
     $query = Product::with(['category', 'images'])
         ->where('status', 'active');
 
     // Lọc danh mục
     if ($request->filled('category_id')) {
-        $query->where(
-            'category_id',
-            $request->category_id
-        );
+        $query->where('category_id', $request->category_id);
     }
 
     // Tìm kiếm sản phẩm
@@ -70,30 +69,122 @@ class ProductController extends Controller
 
     // Lọc tỉnh/thành
     if ($request->filled('city')) {
-        $query->where(
-            'city',
-            $request->city
-        );
+        $query->where('city', $request->city);
     }
 
     // VIP/boosted lên trước, sau đó sản phẩm mới
-    $products = $query
-        ->orderByDesc('is_boosted')
+$products = $query
+    ->orderByDesc('is_boosted')
+    ->orderByDesc('created_at')
+    ->paginate(15)
+    ->withQueryString();
+
+// Danh mục
+$categories = Category::orderBy('name')->get();
+
+// Tỉnh/thành
+$provinces = $this->provinces();
+
+// TIN ĐĂNG ƯU TIÊN
+$priorityProducts = Product::with(['category', 'images'])
+    ->where('status', 'active')
+    ->where('is_boosted', true)
+    ->orderByDesc('boosted_until')
+    ->orderByDesc('created_at')
+    ->take(5)
+    ->get();
+
+// TIN ĐĂNG MỚI NHẤT
+$latestProducts = Product::with(['category', 'images'])
+    ->where('status', 'active')
+    ->latest()
+    ->take(5)
+    ->get();
+
+// Trả dữ liệu sang home.blade.php
+return view(
+    'home',
+    compact(
+        'products',
+        'priorityProducts',
+        'latestProducts',
+        'categories',
+        'provinces'
+    )
+);
+}
+/**
+ * Tất cả tin đăng ưu tiên
+ */
+public function priorityProducts()
+{
+    $products = Product::with(['category', 'images'])
+        ->where('status', 'active')
+        ->where('is_boosted', true)
+        ->orderByDesc('boosted_until')
         ->orderByDesc('created_at')
-        ->paginate(12)
-        ->withQueryString();
+        ->paginate(15);
+        
 
     $categories = Category::orderBy('name')->get();
-
     $provinces = $this->provinces();
 
-    return view(
-        'home',
-        compact(
-            'products',
-            'categories',
-            'provinces'
-        )
+    return view('products.list', compact(
+        'products',
+        'categories',
+        'provinces'
+    ));
+}
+
+/**
+ * Tất cả tin đăng mới nhất
+ */
+public function latestProducts()
+{
+    $products = Product::with(['category', 'images'])
+        ->where('status', 'active')
+        ->orderByDesc('created_at')
+        ->paginate(15);
+
+    $categories = Category::orderBy('name')->get();
+    $provinces = $this->provinces();
+
+    return view('products.list', compact(
+        'products',
+        'categories',
+        'provinces'
+    ));
+}
+public function suggestions(Request $request)
+{
+    $keyword = trim($request->keyword ?? '');
+
+    if ($keyword === '') {
+        return response()->json([]);
+    }
+
+    $products = Product::with('category')
+        ->where('status', 'active')
+        ->where(function ($query) use ($keyword) {
+            $query->where('title', 'like', '%' . $keyword . '%')
+                  ->orWhere('description', 'like', '%' . $keyword . '%')
+                  ->orWhereHas('category', function ($q) use ($keyword) {
+                      $q->where('name', 'like', '%' . $keyword . '%');
+                  });
+        })
+        ->orderByDesc('is_boosted')
+        ->orderByDesc('created_at')
+        ->limit(15)
+        ->get();
+
+    return response()->json(
+        $products->map(function ($product) {
+            return [
+                'title' => $product->title,
+                'category' => $product->category->name ?? '',
+                'url' => route('products.show', $product->id),
+            ];
+        })
     );
 }
 
@@ -122,82 +213,71 @@ class ProductController extends Controller
      */
     public function myProducts(Request $request)
     {
-        // Lấy user từ JWT cookie
         $user = $this->currentUser();
 
-        // Nếu chưa đăng nhập
         if (!$user) {
             return redirect()
                 ->route('login')
-                ->with(
-                    'error',
-                    'Vui lòng đăng nhập lại.'
-                );
+                ->with('error', 'Vui lòng đăng nhập lại.');
         }
 
-        /*
-         * Lấy sản phẩm thuộc đúng user đang đăng nhập.
-         *
-         * Hiện tại tài khoản hung có id = 2
-         * và các sản phẩm của bạn cũng có user_id = 2.
-         */
-        $query = Product::where(
-            'user_id',
-            $user->id
-        )->with([
-            'category',
-            'images'
-        ]);
+        $query = Product::where('user_id', $user->id)
+            ->with(['category', 'images']);
 
-        // Lọc trạng thái
         if ($request->filled('status')) {
-            $query->where(
-                'status',
-                $request->status
-            );
+            $query->where('status', $request->status);
         }
 
-        // Danh sách sản phẩm
-        $products = $query
-            ->orderByDesc('created_at')
-            ->get();
+        if ($request->filled('keyword')) {
+            $keyword = trim($request->keyword);
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', '%' . $keyword . '%')
+                  ->orWhere('description', 'like', '%' . $keyword . '%')
+                  ->orWhereHas('category', function ($categoryQuery) use ($keyword) {
+                      $categoryQuery->where('name', 'like', '%' . $keyword . '%');
+                  });
+            });
+        }
 
-        /*
-         * Lấy toàn bộ sản phẩm của user
-         * để tính thống kê.
-         */
-        $allProducts = Product::where(
-            'user_id',
-            $user->id
-        )->get();
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        $sort = $request->get('sort', 'newest');
+        switch ($sort) {
+            case 'price_asc':
+                $query->orderBy('price', 'asc');
+                break;
+            case 'price_desc':
+                $query->orderBy('price', 'desc');
+                break;
+            case 'views':
+                $query->orderByDesc('views');
+                break;
+            case 'oldest':
+                $query->orderBy('created_at', 'asc');
+                break;
+            case 'newest':
+            default:
+                $query->orderByDesc('created_at');
+                break;
+        }
+
+        $products = $query->get();
+
+        $allProducts = Product::where('user_id', $user->id)->get();
 
         $stats = [
             'total' => $allProducts->count(),
-
-            'active' => $allProducts
-                ->where('status', 'active')
-                ->count(),
-
-            'pending' => $allProducts
-                ->where('status', 'pending')
-                ->count(),
-
-            'sold' => $allProducts
-                ->where('status', 'sold')
-                ->count(),
-
-            'hidden' => $allProducts
-                ->where('status', 'hidden')
-                ->count(),
+            'active' => $allProducts->where('status', 'active')->count(),
+            'pending' => $allProducts->where('status', 'pending')->count(),
+            'sold' => $allProducts->where('status', 'sold')->count(),
+            'hidden' => $allProducts->where('status', 'hidden')->count(),
         ];
 
-        return view(
-            'products.my',
-            compact(
-                'products',
-                'stats'
-            )
-        );
+        $categories = Category::orderBy('name')->get();
+
+        return view('products.my', compact('products', 'stats', 'categories'));
     }
 
     /**
@@ -546,4 +626,6 @@ class ProductController extends Controller
             'Đồng Tháp',
         ];
     }
+  
+
 }

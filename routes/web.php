@@ -27,7 +27,16 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', [ProductController::class, 'index'])->name('home');
+Route::get('/', [ProductController::class, 'index'])
+    ->name('home');
+
+Route::get('/search-suggestions', [ProductController::class, 'suggestions'])
+    ->name('search.suggestions');
+    Route::get('/priority-products', [ProductController::class, 'priorityProducts'])
+    ->name('products.priority');
+
+Route::get('/latest-products', [ProductController::class, 'latestProducts'])
+    ->name('products.latest');
 Route::get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/shop/{user}', [ShopController::class, 'show'])->name('shop.show');
 

@@ -2,8 +2,31 @@
 @section('title', 'Giỏ hàng')
 
 @section('content')
-    <h1 class="text-xl font-bold text-gray-800 mb-5">🛒 Giỏ hàng</h1>
+<h2 class="flex items-center gap-3 text-2xl font-bold text-gray-900">
+    <svg xmlns="http://www.w3.org/2000/svg"
+         class="w-7 h-7 text-orange-500"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.8"
+         stroke-linecap="round"
+         stroke-linejoin="round">
 
+        <!-- Quai giỏ -->
+        <path d="M7 9V7a5 5 0 0 1 10 0v2" />
+
+        <!-- Thân giỏ -->
+        <path d="M4 9h16l-1.2 10.5a2 2 0 0 1-2 1.5H7.2a2 2 0 0 1-2-1.5L4 9z" />
+
+        <!-- Chi tiết nhỏ -->
+        <path d="M8 13v3" />
+        <path d="M12 13v3" />
+        <path d="M16 13v3" />
+
+    </svg>
+
+    <span>Giỏ hàng</span>
+</h2>
     @if($items->isEmpty())
         <div class="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-500">
             Giỏ hàng của bạn đang trống.
