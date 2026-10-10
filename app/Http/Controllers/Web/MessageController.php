@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -94,5 +95,35 @@ class MessageController extends Controller
 
         return redirect()->route('messages.show', $conversation)
             ->with('success', 'Bắt đầu cuộc trò chuyện!');
+    }
+
+    /**
+     * Seller bắt đầu chat với buyer (từ trang đơn hàng)
+     */
+    public function startWithBuyer(User $buyer)
+    {
+        $sellerId = Auth::id();
+
+        // Không chat với chính mình
+        if ($buyer->id === $sellerId) {
+            return back()->with('error', 'Không thể tự chat với chính mình!');
+        }
+
+        // Tìm conversation hiện có giữa seller này và buyer này
+        $conversation = Conversation::where('buyer_id', $buyer->id)
+            ->where('seller_id', $sellerId)
+            ->first();
+
+        // Nếu chưa có → tạo mới
+        if (! $conversation) {
+            $conversation = Conversation::create([
+                'buyer_id'   => $buyer->id,
+                'seller_id'  => $sellerId,
+                'product_id' => null,   // Không gắn với product cụ thể
+                'status'     => 'active',
+            ]);
+        }
+
+        return redirect()->route('messages.show', $conversation->id);
     }
 }

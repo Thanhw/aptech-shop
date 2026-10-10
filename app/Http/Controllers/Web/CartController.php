@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Models\ProductVariant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -18,7 +19,7 @@ class CartController extends Controller
             ->get();
 
         $totalAmount = $cartItems->sum(function ($item) {
-            $price = $item->variant ? $item->variant->price : ($item->product->price ?? 0);
+            $price = $item->variant?->price ?? ($item->product?->price ?? 0);
             return $price * $item->quantity;
         });
 
@@ -27,69 +28,76 @@ class CartController extends Controller
 
     public function store(Request $request, Product $product)
     {
-        // Kiểm tra sản phẩm có khả dụng không
+        // Middleware auth đã check login — không cần Auth::check()
+
+        // 1. Kiểm tra sản phẩm khả dụng
         if ($product->status !== 'active') {
             return back()->with('error', 'Sản phẩm không khả dụng!');
         }
-        
-        // Kiểm tra không mua sản phẩm của chính mình
+
+        // 2. Không mua sản phẩm của chính mình
         if ($product->seller_id === Auth::id()) {
             return back()->with('error', 'Bạn không thể mua sản phẩm của chính mình!');
         }
-        
-        // Lấy quantity (mặc định 1)
-        $quantity = $request->input('quantity', 1);
-        
-        // Kiểm tra quantity hợp lệ
-        if ($quantity < 1) {
-            $quantity = 1;
-        }
-        
-        // Kiểm tra tồn kho
+
+        // 3. Quantity hợp lệ
+        $quantity = max(1, (int) $request->input('quantity', 1));
+
+        // 4. Check tồn kho product
         if ($product->quantity < $quantity) {
-            return back()->with('error', 'Số lượng sản phẩm không đủ!');
+            return back()->with('error', 'Sản phẩm chỉ còn ' . $product->quantity . ' trong kho!');
         }
 
+        // 5. Check variant (nếu có)
+        $variantId = $request->input('variant_id');
+        if ($variantId) {
+            $variant = ProductVariant::find($variantId);
+
+            if (! $variant || $variant->product_id !== $product->id) {
+                return back()->with('error', 'Biến thể không hợp lệ!');
+            }
+
+            if ($variant->quantity < $quantity) {
+                return back()->with('error', 'Biến thể chỉ còn ' . $variant->quantity . ' trong kho!');
+            }
+        }
+
+        // 6. Tìm cart item hiện có
         $existingItem = CartItem::where('user_id', Auth::id())
             ->where('product_id', $product->id)
-            ->where('variant_id', $request->variant_id)
+            ->where('variant_id', $variantId)
             ->first();
 
         if ($existingItem) {
             $newQuantity = $existingItem->quantity + $quantity;
-            
-            // Kiểm tra tổng số lượng không vượt quá tồn kho
+
+            // Check tồn kho lại (nếu cộng dồn vượt quá)
             if ($product->quantity < $newQuantity) {
-                return back()->with('error', 'Số lượng sản phẩm không đủ!');
+                return back()->with('error',
+                    'Bạn đã có ' . $existingItem->quantity . ' sản phẩm trong giỏ. ' .
+                    'Sản phẩm chỉ còn ' . $product->quantity . ' trong kho!'
+                );
             }
-            
-            $existingItem->update([
-                'quantity' => $newQuantity
-            ]);
-            
+
+            $existingItem->update(['quantity' => $newQuantity]);
             $cartItem = $existingItem;
         } else {
             $cartItem = CartItem::create([
-                'user_id' => Auth::id(),
+                'user_id'    => Auth::id(),
                 'product_id' => $product->id,
-                'variant_id' => $request->variant_id,
-                'quantity' => $quantity,
+                'variant_id' => $variantId,
+                'quantity'   => $quantity,
             ]);
         }
 
-        // Nếu là "Mua ngay" → Chỉ thanh toán sản phẩm này
-        if ($request->has('buy_now') && $request->buy_now == 1) {
-            // Lưu ID của cart item này vào session
+        // 7. Mua ngay → chuyển checkout
+        if ($request->boolean('buy_now')) {
             session(['checkout_items' => [$cartItem->id]]);
-            
-            return redirect()->route('checkout.index')
-                ->with('success', 'Tiến hành thanh toán sản phẩm!');
+            return redirect()->route('checkout.index')->with('success', 'Tiến hành thanh toán!');
         }
 
-        return redirect()->route('cart.index')
-            ->with('success', 'Sản phẩm đã được thêm vào giỏ hàng!');
+        return back()->with('success', 'Đã thêm vào giỏ hàng!');
     }
-
 
     public function update(Request $request, CartItem $cartItem)
     {
@@ -102,6 +110,24 @@ class CartController extends Controller
             'quantity' => 'required|integer|min:1',
         ]);
 
+        $product = $cartItem->product;
+        if (! $product) {
+            return back()->with('error', 'Sản phẩm không còn tồn tại!');
+        }
+
+        // ✅ FIX: Check tồn kho
+        if ($request->quantity > $product->quantity) {
+            return back()->with('error', 'Sản phẩm chỉ còn ' . $product->quantity . ' trong kho!');
+        }
+
+        // Check variant tồn kho (nếu có)
+        if ($cartItem->variant_id) {
+            $variant = $cartItem->variant;
+            if ($variant && $request->quantity > $variant->quantity) {
+                return back()->with('error', 'Biến thể chỉ còn ' . $variant->quantity . ' trong kho!');
+            }
+        }
+
         $cartItem->update(['quantity' => $request->quantity]);
 
         return back()->with('success', 'Giỏ hàng đã được cập nhật!');
@@ -109,7 +135,6 @@ class CartController extends Controller
 
     public function destroy(CartItem $cartItem)
     {
-        // Kiểm tra quyền sở hữu
         if ($cartItem->user_id !== Auth::id()) {
             abort(403, 'Bạn không có quyền xóa sản phẩm này!');
         }

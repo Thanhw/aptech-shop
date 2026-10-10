@@ -2,20 +2,24 @@
 
 use Illuminate\Support\Facades\Route;
 
-// Public routes
+
+// ==================== PUBLIC (không cần đăng nhập) ====================
 require __DIR__.'/web/public.php';
 
-// Auth routes
+// ==================== AUTH ====================
 require __DIR__.'/web/auth.php';
 
-// User routes
+// ==================== USER (cần đăng nhập) ====================
 require __DIR__.'/web/user.php';
 
-// Buyer routes
+// ==================== BUYER (cần đăng nhập) ====================
 require __DIR__.'/web/buyer.php';
 
-// Seller routes
+// ==================== SELLER (cần đăng nhập + seller) ====================
 require __DIR__.'/web/seller.php';
 
-// Admin routes
+// ==================== ADMIN (cần đăng nhập + admin) ====================
 require __DIR__.'/web/admin.php';
+
+
+require __DIR__.'/web/moderator.php';

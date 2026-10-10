@@ -15,10 +15,15 @@ class User extends Authenticatable implements JWTSubject
 
     protected $fillable = [
         'username',
+        'full_name',           // ← THÊM
         'email',
         'password',
         'phone',
+        'gender',              // ← THÊM
+        'date_of_birth',       // ← THÊM
         'avatar',
+        'cover_image',
+        'address',             // ← THÊM
         'role',
         'status',
         'email_verified_at',
@@ -36,13 +41,14 @@ class User extends Authenticatable implements JWTSubject
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
+        'date_of_birth' => 'date',  // ← ĐÃ CÓ
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
 
     // ==================== RELATIONSHIPS ====================
-    
+
     public function addresses(): HasMany
     {
         return $this->hasMany(UserAddress::class);
@@ -158,8 +164,55 @@ class User extends Authenticatable implements JWTSubject
         return $this->hasMany(OrderStatusHistory::class, 'changed_by');
     }
 
+    // ==================== NEW RELATIONSHIPS (từ migrations mới) ====================
+
+    public function storeFollows(): HasMany
+    {
+        return $this->hasMany(StoreFollow::class);
+    }
+
+    public function followedStores(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Store::class, 'store_follows')->withTimestamps();
+    }
+
+    public function couponUsages(): HasMany
+    {
+        return $this->hasMany(CouponUsage::class);
+    }
+
+    public function searchHistories(): HasMany
+    {
+        return $this->hasMany(SearchHistory::class);
+    }
+
+    public function notificationSetting(): HasOne
+    {
+        return $this->hasOne(NotificationSetting::class);
+    }
+
+    public function refundsHandled(): HasMany
+    {
+        return $this->hasMany(Refund::class, 'handled_by');
+    }
+
+    public function refundsRequested(): HasMany
+    {
+        return $this->hasMany(Refund::class, 'user_id');
+    }
+
+    public function disputesReported(): HasMany
+    {
+        return $this->hasMany(Dispute::class, 'reporter_id');
+    }
+
+    public function disputesResolved(): HasMany
+    {
+        return $this->hasMany(Dispute::class, 'resolved_by');
+    }
+
     // ==================== HELPER METHODS ====================
-    
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -184,13 +237,13 @@ class User extends Authenticatable implements JWTSubject
     }
 
     // ==================== ACCESSORS ====================
-    
+
     /**
      * Get display name
      */
     public function getDisplayNameAttribute()
     {
-        return $this->username ?? $this->email;
+        return $this->full_name ?? $this->username ?? $this->email;
     }
 
     /**
@@ -201,12 +254,44 @@ class User extends Authenticatable implements JWTSubject
         if ($this->avatar) {
             return asset('storage/' . $this->avatar);
         }
-        
+
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->display_name) . '&background=random';
     }
 
+    /**
+     * Get cover image URL — fallback về gradient nếu không có
+     */
+    public function getCoverImageUrlAttribute(): ?string
+    {
+        if ($this->cover_image) {
+            return asset('storage/' . $this->cover_image);
+        }
+        return null;   // Blade sẽ tự dùng gradient
+    }
+
+    /**
+     * Get gender label
+     */
+    public function getGenderLabelAttribute()
+    {
+        return [
+            'male' => 'Nam',
+            'female' => 'Nữ',
+            'other' => 'Khác',
+        ][$this->gender] ?? null;
+    }
+
+    public function getRoleLabelAttribute()
+    {
+        return [
+            'admin' => 'Quản trị viên',
+            'moderator' => 'Kiểm duyệt viên',
+            'user' => 'Người dùng',
+        ][$this->role] ?? $this->role;
+    }
+
     // ==================== JWT METHODS ====================
-    
+
     public function getJWTIdentifier()
     {
         return $this->getKey();

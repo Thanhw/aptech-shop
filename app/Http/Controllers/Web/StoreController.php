@@ -13,14 +13,30 @@ class StoreController extends Controller
     /**
      * Hiển thị danh sách cửa hàng
      */
-    public function index()
+    public function index(Request $request)
     {
-        $stores = Store::where('status', 'active')
-            ->withCount(['products' => function ($query) {
-                $query->where('status', 'active');
-            }])
-            ->orderByDesc('rating_avg')
-            ->paginate(20);
+        $query = Store::where('status', 'active')
+            ->with(['user'])
+            ->withCount(['products' => function ($q) {
+                $q->where('status', 'active');
+            }]);
+
+        // Sort
+        switch ($request->sort) {
+            case 'sales':
+                $query->orderByDesc('total_sales');
+                break;
+            case 'products':
+                $query->orderByDesc('products_count');
+                break;
+            case 'newest':
+                $query->latest();
+                break;
+            default:
+                $query->orderByDesc('rating_avg');
+        }
+
+        $stores = $query->paginate(20);
 
         return view('stores.index', compact('stores'));
     }
@@ -42,8 +58,16 @@ class StoreController extends Controller
             abort(404, 'Người bán không tồn tại!');
         }
 
-        // Lấy sản phẩm của cửa hàng
-        $products = Product::with(['images', 'category'])
+        // ✅ Thêm 'promotions' vào with()
+        $products = Product::with([
+            'images',
+            'category',
+            'promotions' => function ($q) {
+                $q->where('status', 'active')
+                    ->where('start_at', '<=', now())
+                    ->where('end_at', '>=', now());
+            }
+        ])
             ->where('store_id', $store->id)
             ->where('status', 'active')
             ->orderByRaw('CASE WHEN is_boosted = 1 AND boosted_until > NOW() THEN 0 ELSE 1 END')

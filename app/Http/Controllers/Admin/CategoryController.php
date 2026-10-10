@@ -15,7 +15,7 @@ class CategoryController extends Controller
             ->whereNull('parent_id')
             ->withCount('products')
             ->orderBy('sort_order')
-            ->get();
+            ->paginate(20);
 
         return view('admin.categories.index', compact('categories'));
     }

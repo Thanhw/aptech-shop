@@ -19,12 +19,6 @@
                     </div>
                 @endif
 
-                @if(session('success'))
-                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg mb-4">
-                        {{ session('success') }}
-                    </div>
-                @endif
-
                 {{-- Ảnh sản phẩm hiện tại --}}
                 <div class="mb-6">
                     <h2 class="text-sm font-semibold text-gray-700 mb-3">🖼️ Ảnh sản phẩm hiện tại</h2>

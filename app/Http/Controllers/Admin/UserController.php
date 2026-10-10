@@ -73,7 +73,7 @@ class UserController extends Controller
             'addresses',
             'sellerProfile',
             'bankAccounts',
-            'wallet.transactions',
+            'wallet',
             'store',
             'products' => function ($query) {
                 $query->latest()->take(10);
@@ -84,13 +84,23 @@ class UserController extends Controller
             'sellerOrders' => function ($query) {
                 $query->latest()->take(10);
             },
-            'reviews',
-            'reports',
+            'reviewsWritten' => function ($query) {
+                $query->latest()->take(10);
+            },
+            'reviewsReceived' => function ($query) {
+                $query->latest()->take(10);
+            },
+            'reportsFiled' => function ($query) {
+                $query->latest()->take(10);
+            },
+            'vipSubscriptions' => function ($query) {
+                $query->latest()->take(5);
+            },
         ]);
 
         return view('admin.users.show', compact('user'));
     }
-
+    
     public function edit(User $user)
     {
         return view('admin.users.edit', compact('user'));

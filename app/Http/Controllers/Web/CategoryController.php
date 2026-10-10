@@ -16,11 +16,23 @@ class CategoryController extends Controller
     {
         $categories = Category::where('status', 'active')
             ->whereNull('parent_id')
+            ->with(['children' => function ($q) {
+                $q->where('status', 'active')
+                    ->withCount(['products' => function ($q2) {
+                        $q2->where('status', 'active');
+                    }]);
+            }])
             ->withCount(['products' => function ($query) {
                 $query->where('status', 'active');
             }])
             ->orderBy('sort_order')
             ->get();
+
+        // Tính tổng sản phẩm (parent + tất cả children)
+        $categories->each(function ($parent) {
+            $parent->total_products = $parent->products_count
+                + $parent->children->sum('products_count');
+        });
 
         return view('categories.index', compact('categories'));
     }
@@ -30,11 +42,28 @@ class CategoryController extends Controller
      */
     public function show(Request $request, Category $category)
     {
-        $query = Product::with(['images', 'seller', 'store'])
-            ->where('category_id', $category->id)
+        // Lấy tất cả category con (nếu là parent)
+        $childIds = Category::where('parent_id', $category->id)->pluck('id')->toArray();
+
+        // Nếu có con → lọc cha + con; nếu không → chỉ lọc chính nó
+        $categoryIds = !empty($childIds)
+            ? array_merge([$category->id], $childIds)
+            : [$category->id];
+
+        $query = Product::with([
+            'images',
+            'seller',
+            'store',
+            'promotions' => function ($q) {
+                $q->where('status', 'active')
+                    ->where('start_at', '<=', now())
+                    ->where('end_at', '>=', now());
+            }
+        ])
+            ->whereIn('category_id', $categoryIds)   // ← ĐỔI where thành whereIn
             ->where('status', 'active');
 
-        // Tìm kiếm - Dùng scope search()
+        // Tìm kiếm
         $query->search($request->keyword);
 
         // Lọc theo giá
@@ -65,7 +94,7 @@ class CategoryController extends Controller
             ->boostedFirst()
             ->orderByDesc('created_at');
 
-        // Nếu có sort đặc biệt, dùng reorder() để bỏ sắp xếp mặc định
+        // Sort đặc biệt
         if ($request->sort === 'price_asc') {
             $query->reorder()->orderBy('price', 'asc');
         } elseif ($request->sort === 'price_desc') {

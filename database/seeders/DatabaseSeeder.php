@@ -2,21 +2,24 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     public function run(): void
     {
         $this->call([
-            // CategorySeeder::class,
-            // ProductSeeder::class,
-            DemoDatabase::class,
+            UserSeeder::class,
+            CategorySeeder::class,
+            TagSeeder::class,
             VipPackageSeeder::class,
+            StoreSeeder::class,
+            ProductSeeder::class,
+            BannerSeeder::class,
+            CouponSeeder::class,
+            OrderSeeder::class,        // tạo orders (có thể có vài review)
+            ReviewSeeder::class,       // <-- THÊM: tạo 250 reviews riêng
+            MiscSeeder::class,
         ]);
     }
 }

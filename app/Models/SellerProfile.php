@@ -21,6 +21,9 @@ class SellerProfile extends Model
         'total_sales',
         'seller_status',
         'verified_at',
+        'response_rate',           // ← THÊM
+        'response_time_minutes',   // ← THÊM
+        'shipping_time_days',      // ← THÊM
     ];
 
     protected $casts = [
@@ -30,6 +33,9 @@ class SellerProfile extends Model
         'verified_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        'response_rate' => 'float',           // ← THÊM
+        'response_time_minutes' => 'integer',  // ← THÊM
+        'shipping_time_days' => 'integer',     // ← THÊM
     ];
 
     public function user(): BelongsTo
@@ -66,5 +72,31 @@ class SellerProfile extends Model
     public function getFormattedRatingAttribute()
     {
         return number_format($this->rating_avg ?? 0, 1);
+    }
+
+    /**
+     * Get seller status label
+     */
+    public function getSellerStatusLabelAttribute()
+    {
+        return [
+            'pending' => 'Chờ duyệt',
+            'active' => 'Đang hoạt động',
+            'suspended' => 'Tạm khóa',
+            'rejected' => 'Đã từ chối',
+        ][$this->seller_status] ?? $this->seller_status;
+    }
+
+    /**
+     * Get seller status color
+     */
+    public function getSellerStatusColorAttribute()
+    {
+        return [
+            'pending' => 'bg-amber-100 text-amber-700',
+            'active' => 'bg-green-100 text-green-700',
+            'suspended' => 'bg-red-100 text-red-600',
+            'rejected' => 'bg-gray-100 text-gray-500',
+        ][$this->seller_status] ?? 'bg-gray-100 text-gray-500';
     }
 }

@@ -89,4 +89,9 @@ class WalletController extends Controller
 
         return back()->with('success', 'Rút tiền thành công!');
     }
+    
+    public function showDeposit()
+    {
+        return view('wallet.deposit');
+    }
 }

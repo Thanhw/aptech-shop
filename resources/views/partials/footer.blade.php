@@ -1,4 +1,4 @@
-<footer class="bg-gray-900 text-gray-300 mt-16">
+<footer class="bg-white text-gray-300">
     <div class="max-w-7xl mx-auto px-4 py-12 flex flex-col lg:flex-row lg:justify-between gap-10">
 
         {{-- Phần 1: Thương hiệu --}}

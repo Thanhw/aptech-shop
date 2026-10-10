@@ -108,4 +108,108 @@ class SellerController extends Controller
 
         return view('seller.customers', compact('customers'));
     }
+
+
+    /**
+     * Form chỉnh sửa cửa hàng
+     */
+    public function editStore()
+    {
+        $user = Auth::user();
+        $store = $user->store;
+
+        if (!$store) {
+            return redirect()->route('seller.store.create')
+                ->with('info', 'Bạn cần tạo cửa hàng trước!');
+        }
+
+        return view('seller.edit-store', compact('store'));
+    }
+
+    /**
+     * Cập nhật thông tin cửa hàng
+     */
+    public function updateStore(Request $request)
+    {
+        $user = Auth::user();
+        $store = $user->store;
+
+        if (!$store) {
+            abort(404, 'Cửa hàng không tồn tại!');
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string|max:2000',
+            'logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'banner' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+        ]);
+
+        // Upload logo mới
+        if ($request->hasFile('logo')) {
+            // Xóa logo cũ
+            if ($store->logo && \Storage::disk('public')->exists($store->logo)) {
+                \Storage::disk('public')->delete($store->logo);
+            }
+            $validated['logo'] = $request->file('logo')->store('stores/logos', 'public');
+        }
+
+        // Upload banner mới
+        if ($request->hasFile('banner')) {
+            // Xóa banner cũ
+            if ($store->banner && \Storage::disk('public')->exists($store->banner)) {
+                \Storage::disk('public')->delete($store->banner);
+            }
+            $validated['banner'] = $request->file('banner')->store('stores/banners', 'public');
+        }
+
+        // Cập nhật slug nếu đổi tên
+        if ($store->name !== $validated['name']) {
+            $validated['slug'] = Str::slug($validated['name']) . '-' . Str::random(6);
+        }
+
+        $store->update($validated);
+
+        return back()->with('success', 'Cập nhật cửa hàng thành công!');
+    }
+
+    /**
+     * Xóa logo
+     */
+    public function deleteLogo()
+    {
+        $store = Auth::user()->store;
+
+        if (!$store) {
+            abort(404);
+        }
+
+        if ($store->logo && \Storage::disk('public')->exists($store->logo)) {
+            \Storage::disk('public')->delete($store->logo);
+        }
+
+        $store->update(['logo' => null]);
+
+        return back()->with('success', 'Đã xóa logo!');
+    }
+
+    /**
+     * Xóa banner
+     */
+    public function deleteBanner()
+    {
+        $store = Auth::user()->store;
+
+        if (!$store) {
+            abort(404);
+        }
+
+        if ($store->banner && \Storage::disk('public')->exists($store->banner)) {
+            \Storage::disk('public')->delete($store->banner);
+        }
+
+        $store->update(['banner' => null]);
+
+        return back()->with('success', 'Đã xóa ảnh bìa!');
+    }
 }

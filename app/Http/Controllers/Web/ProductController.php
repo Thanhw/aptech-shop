@@ -14,7 +14,17 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['images', 'category', 'seller', 'store'])
+        $query = Product::with([
+            'images',
+            'category',
+            'seller',
+            'store',
+            'promotions' => function ($q) {
+                $q->where('status', 'active')
+                    ->where('start_at', '<=', now())
+                    ->where('end_at', '>=', now());
+            }
+        ])
             ->where('status', 'active');
 
         // Tìm kiếm - Dùng scope search()
@@ -53,7 +63,7 @@ class ProductController extends Controller
             ->boostedFirst()
             ->orderByDesc('created_at');
 
-        // Sau đó mới áp dụng sắp xếp theo yêu cầu (nếu không có sort đặc biệt)
+        // Sau đó mới áp dụng sắp xếp theo yêu cầu
         if ($request->sort === 'price_asc') {
             $query->reorder()->orderBy('price', 'asc');
         } elseif ($request->sort === 'price_desc') {
@@ -67,27 +77,69 @@ class ProductController extends Controller
         $products = $query->paginate(20);
         $categories = Category::where('status', 'active')->whereNull('parent_id')->get();
 
-        return view('products.index', compact('products', 'categories'));
+        // ✅ LẤY DANH SÁCH TỈNH THÀNH CÓ SẢN PHẨM
+        $provinces = Product::whereNotNull('location_province')
+            ->where('location_province', '!=', '')
+            ->where('status', 'active')
+            ->distinct()
+            ->pluck('location_province')
+            ->filter()
+            ->values();
+
+        return view('products.index', compact('products', 'categories', 'provinces'));
     }
-    
+
     public function show(Product $product)
     {
         $product->increment('views');
-        $product->load(['images', 'category', 'seller', 'store', 'variants', 'reviews.user', 'tags']);
+
+        // Load reviews đã publish
+        $product->load([
+            'images',
+            'category',
+            'seller',
+            'store',
+            'variants',
+            'tags',
+            'reviews' => function ($q) {
+                $q->where('status', 'published')
+                    ->with('user')
+                    ->latest();
+            }
+        ]);
+
+        // ✅ KIỂM TRA USER CÓ THỂ ĐÁNH GIÁ KHÔNG
+        $canReview = false;
+        $reviewableOrderItem = null;
+
+        if (Auth::check()) {
+            $canReview = $product->canBeReviewedBy(Auth::id());
+            if ($canReview) {
+                $reviewableOrderItem = $product->getReviewableOrderItem(Auth::id());
+            }
+        }
 
         $relatedProducts = Product::where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->where('status', 'active')
+            ->with('images')
             ->take(10)
             ->get();
 
         $sellerProducts = Product::where('seller_id', $product->seller_id)
             ->where('id', '!=', $product->id)
             ->where('status', 'active')
+            ->with('images')
             ->take(8)
             ->get();
 
-        return view('products.show', compact('product', 'relatedProducts', 'sellerProducts'));
+        return view('products.show', compact(
+            'product',
+            'relatedProducts',
+            'sellerProducts',
+            'canReview',
+            'reviewableOrderItem'
+        ));
     }
 
     /**

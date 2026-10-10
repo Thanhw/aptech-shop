@@ -103,6 +103,8 @@ class OrderController extends Controller
 
     public function cancel(Order $order)
     {
+        $oldStatus = $order->status;
+
         $order->update(['status' => 'cancelled']);
         $order->sellerOrders()->update(['status' => 'cancelled']);
 
@@ -118,16 +120,16 @@ class OrderController extends Controller
         }
 
         OrderStatusHistory::create([
-            'order_id' => $order->id,
+            'order_id'   => $order->id,
             'changed_by' => Auth::id(),
-            'old_status' => 'pending',
+            'old_status' => $oldStatus,
             'new_status' => 'cancelled',
-            'note' => 'Hủy bởi admin',
+            'note'       => 'Hủy bởi admin',
         ]);
 
         return back()->with('success', 'Đã hủy đơn hàng!');
     }
-
+    
     public function refund(Order $order)
     {
         // Hoàn tiền về ví

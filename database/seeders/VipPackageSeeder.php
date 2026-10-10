@@ -9,42 +9,24 @@ class VipPackageSeeder extends Seeder
 {
     public function run(): void
     {
-        // Dùng delete() thay vì truncate()
-        VipPackage::query()->delete();
+        $packages = [
+            ['Basic', 99000, 30, 5, 2],
+            ['Pro', 299000, 30, 20, 10],
+            ['Premium', 599000, 30, 50, 30],
+            ['Ultra', 999000, 90, 200, 100],
+        ];
 
-        // Tạo gói 30 ngày
-        VipPackage::create([
-            'name' => 'Gói VIP 30 ngày',
-            'description' => 'Trải nghiệm VIP trong 30 ngày',
-            'price' => 100000,
-            'duration_days' => 30,
-            'boost_products_limit' => 5,
-            'featured_products_limit' => 2,
-            'status' => 'active',
-        ]);
-
-        // Tạo gói 90 ngày
-        VipPackage::create([
-            'name' => 'Gói VIP 90 ngày',
-            'description' => 'VIP 3 tháng - Tiết kiệm 20%',
-            'price' => 250000,
-            'duration_days' => 90,
-            'boost_products_limit' => 20,
-            'featured_products_limit' => 10,
-            'status' => 'active',
-        ]);
-
-        // Tạo gói 365 ngày
-        VipPackage::create([
-            'name' => 'Gói VIP 365 ngày',
-            'description' => 'VIP 1 năm - Tiết kiệm 40%',
-            'price' => 800000,
-            'duration_days' => 365,
-            'boost_products_limit' => 100,
-            'featured_products_limit' => 50,
-            'status' => 'active',
-        ]);
-
-        echo "Đã tạo 3 gói VIP thành công!\n";
+        foreach ($packages as [$name, $price, $days, $boost, $featured]) {
+            VipPackage::create([
+                'name' => $name,
+                'description' => "Gói VIP $name - boost $boost sản phẩm",
+                'price' => $price,
+                'duration_days' => $days,
+                'boost_products_limit' => $boost,
+                'featured_products_limit' => $featured,
+                'status' => 'active',
+            ]);
+        }
+        $this->command->info('✓ VIP packages: 4');
     }
 }

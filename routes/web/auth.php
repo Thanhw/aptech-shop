@@ -21,5 +21,5 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 // Xử lý đăng ký
 Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 
-// Đăng xuất - KHÔNG cần middleware
+// Đăng xuất
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

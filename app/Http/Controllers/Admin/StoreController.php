@@ -37,17 +37,13 @@ class StoreController extends Controller
 
     public function show(Store $store)
     {
-        // Load user
         $store->load(['user']);
-        
-        // Đếm sản phẩm active
-        $store->loadCount(['products' => function ($q) {
-            $q->where('status', 'active');
-        }]);
 
-        // Lấy sản phẩm của store
+        // Đếm TẤT CẢ sản phẩm (không filter)
+        $store->loadCount('products');
+
+        // Lấy TẤT CẢ sản phẩm (không filter status)
         $products = Product::where('store_id', $store->id)
-            ->where('status', 'active')
             ->with('images')
             ->latest()
             ->take(20)

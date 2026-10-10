@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -27,7 +28,7 @@ class Store extends Model
     ];
 
     protected $casts = [
-        'rating_avg' => 'float',           // ← Đổi từ decimal:2 thành float
+        'rating_avg' => 'float',
         'rating_count' => 'integer',
         'total_products' => 'integer',
         'total_sales' => 'integer',
@@ -36,6 +37,8 @@ class Store extends Model
         'deleted_at' => 'datetime',
     ];
 
+    // ==================== RELATIONSHIPS ====================
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -43,8 +46,20 @@ class Store extends Model
 
     public function products(): HasMany
     {
-        return $this->hasMany(Product::class, 'store_id');  // ← Thêm foreign key
+        return $this->hasMany(Product::class, 'store_id');
     }
+
+    public function follows(): HasMany
+    {
+        return $this->hasMany(StoreFollow::class);
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'store_follows')->withTimestamps();
+    }
+
+    // ==================== ACCESSORS ====================
 
     /**
      * Check if store is active
@@ -62,7 +77,16 @@ class Store extends Model
         if ($this->logo) {
             return asset('storage/' . $this->logo);
         }
-        
+
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=random';
     }
+
+    /**
+     * Get followers count (accessor)
+     */
+    public function getFollowersCountAttribute()
+    {
+        return $this->followers()->count();
+    }
+    
 }

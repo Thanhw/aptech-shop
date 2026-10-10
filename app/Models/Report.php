@@ -55,6 +55,7 @@ class Report extends Model
     {
         $labels = [
             'pending' => 'Chờ xử lý',
+            'reviewing' => 'Đang xem xét',
             'resolved' => 'Đã xử lý',
             'rejected' => 'Đã từ chối',
         ];

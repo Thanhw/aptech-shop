@@ -35,28 +35,33 @@ class Product extends Model
         'boosted_until',
         'published_at',
         'expires_at',
+        'video_url',       // ← CHỈ 1 LẦN
+        'weight',          // ← CHỈ 1 LẦN
+        'dimensions',      // ← CHỈ 1 LẦN
+        'warranty_info',   // ← CHỈ 1 LẦN
+        'moderator_id',
+        'moderated_at',
+        'moderation_note',
     ];
 
     protected $casts = [
-        'price' => 'float',           // ← Đổi từ decimal:2 thành float
-        'original_price' => 'float',  // ← Đổi từ decimal:2 thành float
+        'price' => 'float',
+        'original_price' => 'float',
+        'weight' => 'float',           // ← CHỈ 1 LẦN, dùng float
         'is_boosted' => 'boolean',
         'boosted_until' => 'datetime',
         'published_at' => 'datetime',
         'expires_at' => 'datetime',
+        'moderated_at' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
 
-    /**
-     * Boot the model.
-     */
     protected static function boot()
     {
         parent::boot();
 
-        // Tự động tạo slug khi tạo mới
         static::creating(function ($product) {
             if (empty($product->slug)) {
                 $product->slug = Str::slug($product->title) . '-' . time();
@@ -64,26 +69,19 @@ class Product extends Model
         });
     }
 
-    /**
-     * Scope: Chỉ lấy sản phẩm đang active
-     */
+    // ==================== SCOPES ====================
+
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
     }
 
-    /**
-     * Scope: Sản phẩm đang boost
-     */
     public function scopeBoosted($query)
     {
         return $query->where('is_boosted', true)
             ->where('boosted_until', '>', now());
     }
 
-    /**
-     * Scope: Lọc theo tỉnh/thành
-     */
     public function scopeInProvince($query, $province)
     {
         if ($province) {
@@ -91,10 +89,6 @@ class Product extends Model
         }
         return $query;
     }
-
-    /**
-     * Scope: Tìm kiếm theo keyword
-     */
 
     public function scopeBoostedFirst($query)
     {
@@ -114,17 +108,23 @@ class Product extends Model
         return $query;
     }
 
-    /**
-     * Get formatted price
-     */
+    public function scopeVipFirst($query)
+    {
+        return $query->orderByRaw("CASE WHEN EXISTS (
+            SELECT 1 FROM user_vips 
+            WHERE user_vips.user_id = products.seller_id 
+            AND user_vips.status = 'active' 
+            AND user_vips.end_date > NOW()
+        ) THEN 0 ELSE 1 END");
+    }
+
+    // ==================== ACCESSORS ====================
+
     public function getFormattedPriceAttribute()
     {
         return number_format($this->price, 0, ',', '.') . 'đ';
     }
 
-    /**
-     * Get formatted original price
-     */
     public function getFormattedOriginalPriceAttribute()
     {
         if ($this->original_price) {
@@ -133,17 +133,11 @@ class Product extends Model
         return null;
     }
 
-    /**
-     * Check if product is currently boosted
-     */
     public function getIsCurrentlyBoostedAttribute()
     {
         return $this->is_boosted && $this->boosted_until && $this->boosted_until->isFuture();
     }
 
-    /**
-     * Get primary image
-     */
     public function getPrimaryImageAttribute()
     {
         return $this->images()
@@ -152,9 +146,6 @@ class Product extends Model
             ->first();
     }
 
-    /**
-     * Get display location
-     */
     public function getDisplayLocationAttribute()
     {
         return $this->location_district
@@ -162,12 +153,28 @@ class Product extends Model
             ?? ($this->category->name ?? 'Chưa phân loại');
     }
 
-    /**
-     * Relationships
-     */
+    public function getConditionLabelAttribute()
+    {
+        $labels = [
+            'new' => 'Mới',
+            'like_new' => 'Như mới',
+            'used_good' => 'Đã dùng - Tốt',
+            'used_fair' => 'Đã dùng - Khá',
+        ];
+
+        return $labels[$this->condition_type] ?? $this->condition_type;
+    }
+
+    // ==================== RELATIONSHIPS ====================
+
     public function seller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'seller_id');
+    }
+
+    public function moderator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'moderator_id');
     }
 
     public function store(): BelongsTo
@@ -230,28 +237,117 @@ class Product extends Model
         return $this->hasMany(Report::class);
     }
 
-    /**
-     * Get condition label
-     */
-    public function getConditionLabelAttribute()
-    {
-        $labels = [
-            'new' => 'Mới',
-            'like_new' => 'Như mới',
-            'used_good' => 'Đã dùng - Tốt',
-            'used_fair' => 'Đã dùng - Khá',
-        ];
+        // ==================== REVIEW METHODS ====================
 
-        return $labels[$this->condition_type] ?? $this->condition_type;
+    /**
+     * Kiểm tra user đã mua sản phẩm chưa (để cho phép đánh giá)
+     */
+    public function canBeReviewedBy($userId): bool
+    {
+        if (!$userId) {
+            return false;
+        }
+
+        // Không cho seller tự đánh giá sản phẩm của mình
+        if ($this->seller_id === $userId) {
+            return false;
+        }
+
+        // Kiểm tra có order item nào đã hoàn thành và chưa đánh giá
+        return \App\Models\OrderItem::whereHas('sellerOrder.order', function ($q) use ($userId) {
+            $q->where('buyer_id', $userId)
+                ->where('status', 'completed');
+        })
+            ->where('product_id', $this->id)
+            ->whereDoesntHave('review')
+            ->exists();
     }
 
-    public function scopeVipFirst($query)
+    /**
+     * Lấy order item có thể đánh giá (chưa được đánh giá)
+     */
+    public function getReviewableOrderItem($userId)
     {
-        return $query->orderByRaw('CASE WHEN EXISTS (
-        SELECT 1 FROM user_vips 
-        WHERE user_vips.user_id = products.seller_id 
-        AND user_vips.status = "active" 
-        AND user_vips.end_date > NOW()
-    ) THEN 0 ELSE 1 END');
+        return \App\Models\OrderItem::whereHas('sellerOrder.order', function ($q) use ($userId) {
+            $q->where('buyer_id', $userId)
+                ->where('status', 'completed');
+        })
+            ->where('product_id', $this->id)
+            ->whereDoesntHave('review')
+            ->first();
+    }
+
+    /**
+     * Lấy đánh giá đã publish
+     */
+    public function publishedReviews()
+    {
+        return $this->reviews()->where('status', 'published');
+    }
+
+    /**
+     * Đếm số đánh giá đã publish
+     */
+    public function getPublishedReviewsCountAttribute()
+    {
+        return $this->publishedReviews()->count();
+    }
+
+    /**
+     * Điểm đánh giá trung bình (đã publish)
+     */
+    public function getAverageRatingAttribute()
+    {
+        return round($this->publishedReviews()->avg('rating') ?? 0, 1);
+    }
+
+    // ==================== BADGE ACCESSORS ====================
+
+    /**
+     * Badge ưu tiên (bên phải) - theo thứ tự: Promotion > VIP > HOT
+     */
+    public function getPriorityBadgeAttribute()
+    {
+        // 1. Kiểm tra Promotion active
+        $promotion = $this->promotions()
+            ->where('status', 'active')
+            ->where('start_at', '<=', now())
+            ->where('end_at', '>=', now())
+            ->first();
+
+        if ($promotion) {
+            return match ($promotion->promotion_type) {
+                'highlight' => ['label' => 'ĐẶC BIỆT', 'color' => 'bg-red-500'],
+                'featured' => ['label' => 'NỔI BẬT', 'color' => 'bg-yellow-500'],
+                'boost' => ['label' => 'ƯU TIÊN', 'color' => 'bg-orange-500'],
+                default => null,
+            };
+        }
+
+        // 2. Kiểm tra Seller có VIP active
+        if ($this->seller && $this->seller->hasActiveVip()) {
+            return ['label' => 'VIP', 'color' => 'bg-purple-500'];
+        }
+
+        // 3. Sản phẩm HOT (views >= 100)
+        if ($this->views >= 100) {
+            return ['label' => 'HOT', 'color' => 'bg-red-500'];
+        }
+
+        return null;
+    }
+
+    /**
+     * Badge tình trạng (bên trái)
+     */
+    public function getConditionBadgeAttribute()
+    {
+        return match ($this->condition_type) {
+            'new' => ['label' => 'MỚI', 'color' => 'bg-green-600'],
+            'like_new' => ['label' => 'NHƯ MỚI', 'color' => 'bg-blue-600'],
+            'used_good' => ['label' => 'TỐT', 'color' => 'bg-yellow-600'],
+            'used_fair' => ['label' => 'KHÁ', 'color' => 'bg-orange-600'],
+            default => null,
+        };
     }
 }
